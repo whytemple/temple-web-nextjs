@@ -24,6 +24,9 @@ import {
   getCourseSummary,
   listCourses,
   publishCourse,
+  removeLesson,
+  restoreLesson,
+  setPublished,
   unpublishCourse,
   updateCourse,
 } from "./service";
@@ -35,7 +38,6 @@ const details = {
   category: "Communication",
   level: "Beginner",
   price: 999,
-  listPrice: 1999,
   instructorName: "Priya Sharma",
   riasecTypes: ["E", "S"],
 };
@@ -83,6 +85,7 @@ async function seedPublishedLesson(courseSlug: string, durationSec: number | nul
       .returning({ id: videos.id });
     await db.update(lessons).set({ currentVideoId: video!.id }).where(eq(lessons.id, lesson!.id));
   }
+  return lesson!.id;
 }
 
 describe("createCourse", () => {
@@ -98,7 +101,6 @@ describe("createCourse", () => {
       title: "Public Speaking Basics",
       category: "Communication",
       price: 999,
-      listPrice: 1999,
       instructorName: "Priya Sharma",
       riasecTypes: ["E", "S"],
       hours: 0,
@@ -107,13 +109,23 @@ describe("createCourse", () => {
     });
   });
 
+  it("keeps the unused list_price column filled with the price (it is NOT NULL, D100)", async () => {
+    const slug = newSlug();
+    await createCourse({ slug, ...details, price: 700 });
+    const [created] = await db.select({ list: courses.listPrice }).from(courses).where(eq(courses.slug, slug));
+    expect(created!.list).toBe(700);
+    await updateCourse({ slug, ...details, price: 800 });
+    const [edited] = await db.select({ list: courses.listPrice }).from(courses).where(eq(courses.slug, slug));
+    expect(edited!.list).toBe(800);
+  });
+
   it("reports every bad field at once and creates nothing", async () => {
     const slug = newSlug();
-    const res = await createCourse({ slug, ...details, title: "ab", tagline: "", price: 2000, listPrice: 1000 });
+    const res = await createCourse({ slug, ...details, title: "ab", tagline: "", price: 1.5 });
     expect(res).toEqual({
       ok: false,
       code: "invalid_input",
-      fields: { title: "too_short", tagline: "required", listPrice: "list_below_price" },
+      fields: { title: "too_short", tagline: "required", price: "invalid" },
     });
     expect(await courseSlugExists(slug)).toBe(false);
   });
@@ -157,7 +169,6 @@ describe("updateCourse", () => {
       ...details,
       title: "Public Speaking Pro",
       price: 1499,
-      listPrice: 2499,
       riasecTypes: [],
     });
     expect(res).toEqual({ ok: true });
@@ -165,7 +176,6 @@ describe("updateCourse", () => {
       slug,
       title: "Public Speaking Pro",
       price: 1499,
-      listPrice: 2499,
       riasecTypes: [],
     });
   });
@@ -224,6 +234,108 @@ describe("publish and unpublish", () => {
     expect(await publishCourse({ slug: SAMPLE })).toEqual({ ok: false, code: "not_found" });
     expect(await unpublishCourse({ slug: SAMPLE })).toEqual({ ok: false, code: "not_found" });
     expect(await publishCourse({ slug: 5 })).toEqual({ ok: false, code: "invalid_input" });
+  });
+});
+
+describe("a live course keeps a price and a live lesson", () => {
+  const LAST = { ok: false, code: "last_published_lesson" };
+
+  it("cannot be published without a price", async () => {
+    const slug = newSlug();
+    await createCourse({ slug, ...details, price: 0 });
+    await seedPublishedLesson(slug, 600);
+    expect(await publishCourse({ slug })).toEqual({ ok: false, code: "no_price" });
+    expect((await getCourseSummary(slug))?.state).toBe("draft");
+    await updateCourse({ slug, ...details, price: 1 });
+    expect(await publishCourse({ slug })).toEqual({ ok: true });
+  });
+
+  it("cannot have its price set to 0 while live", async () => {
+    const slug = newSlug();
+    await createCourse({ slug, ...details });
+    await seedPublishedLesson(slug, 600);
+    await publishCourse({ slug });
+    expect(await updateCourse({ slug, ...details, price: 0 })).toEqual({ ok: false, code: "no_price" });
+    expect((await getCourseSummary(slug))?.price).toBe(999);
+    await unpublishCourse({ slug });
+    expect(await updateCourse({ slug, ...details, price: 0 })).toEqual({ ok: true }); // a draft may
+  });
+
+  it("refuses to unpublish or remove the last live lesson", async () => {
+    const slug = newSlug();
+    await createCourse({ slug, ...details });
+    const only = await seedPublishedLesson(slug, 600);
+    await publishCourse({ slug });
+    expect(await setPublished({ lessonId: only, published: false })).toEqual(LAST);
+    expect(await removeLesson({ lessonId: only })).toEqual(LAST);
+    const [row] = await db.select().from(lessons).where(eq(lessons.id, only));
+    expect(row!.publishedAt).not.toBeNull();
+    expect(row!.deletedAt).toBeNull();
+  });
+
+  it("allows it while another live lesson remains, then refuses the new last one", async () => {
+    const slug = newSlug();
+    await createCourse({ slug, ...details });
+    const a = await seedPublishedLesson(slug, 600);
+    const b = await seedPublishedLesson(slug, 600);
+    await publishCourse({ slug });
+    expect(await setPublished({ lessonId: a, published: false })).toEqual({ ok: true });
+    expect(await removeLesson({ lessonId: b })).toEqual(LAST);
+    expect(await removeLesson({ lessonId: a })).toMatchObject({ ok: true }); // already unpublished: not live, so free to trash
+  });
+
+  it("does not count trashed or draft lessons as live", async () => {
+    const slug = newSlug();
+    await createCourse({ slug, ...details });
+    const live = await seedPublishedLesson(slug, 600);
+    await seedPublishedLesson(slug, 600, { trashed: true });
+    await db.insert(lessons).values({ courseSlug: slug, title: "Draft", position: ++n });
+    await publishCourse({ slug });
+    expect(await removeLesson({ lessonId: live })).toEqual(LAST);
+  });
+
+  it("allows it once the course is unpublished, and restore is never blocked", async () => {
+    const slug = newSlug();
+    await createCourse({ slug, ...details });
+    const only = await seedPublishedLesson(slug, 600);
+    await publishCourse({ slug });
+    await unpublishCourse({ slug });
+    expect(await removeLesson({ lessonId: only })).toMatchObject({ ok: true });
+    expect(await restoreLesson({ lessonId: only })).toEqual({ ok: true });
+    expect(await publishCourse({ slug })).toEqual({ ok: true });
+  });
+
+  it("a draft course may have no lessons at all", async () => {
+    const slug = newSlug();
+    await createCourse({ slug, ...details });
+    const only = await seedPublishedLesson(slug, 600);
+    expect(await setPublished({ lessonId: only, published: false })).toEqual({ ok: true });
+  });
+
+  it("two admins removing the last two live lessons at once leave one", async () => {
+    const slug = newSlug();
+    await createCourse({ slug, ...details });
+    const a = await seedPublishedLesson(slug, 600);
+    const b = await seedPublishedLesson(slug, 600);
+    await publishCourse({ slug });
+    const results = await Promise.all([removeLesson({ lessonId: a }), removeLesson({ lessonId: b })]);
+    expect(results.filter((r) => r.ok)).toHaveLength(1);
+    expect(results.filter((r) => !r.ok)).toEqual([LAST]);
+    const live = await db.select().from(lessons).where(eq(lessons.courseSlug, slug));
+    expect(live.filter((l) => l.deletedAt === null && l.publishedAt !== null)).toHaveLength(1);
+  });
+
+  it("same race through unpublish", async () => {
+    const slug = newSlug();
+    await createCourse({ slug, ...details });
+    const a = await seedPublishedLesson(slug, 600);
+    const b = await seedPublishedLesson(slug, 600);
+    await publishCourse({ slug });
+    const results = await Promise.all([
+      setPublished({ lessonId: a, published: false }),
+      setPublished({ lessonId: b, published: false }),
+    ]);
+    expect(results.filter((r) => r.ok)).toHaveLength(1);
   });
 });
 

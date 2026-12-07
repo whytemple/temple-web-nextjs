@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  checkPublishable,
+  leavesCourseWithoutLiveLesson,
   COURSE_SLUG_MAX,
   initialsOf,
   isValidSlug,
@@ -14,7 +16,6 @@ const good = {
   category: "Communication",
   level: "Beginner",
   price: 999,
-  listPrice: 1999,
   instructorName: "Priya Sharma",
 };
 
@@ -92,7 +93,6 @@ describe("validateCourseDetails", () => {
       category: "Cooking",
       level: "Expert",
       price: -1,
-      listPrice: 1.5,
       instructorName: "x",
     });
     expect(res).toEqual({
@@ -103,21 +103,18 @@ describe("validateCourseDetails", () => {
         category: "invalid",
         level: "invalid",
         price: "invalid",
-        listPrice: "invalid",
         instructorName: "too_short",
       },
     });
   });
-  it("refuses a list price below the price, and accepts equal", () => {
-    expect(validateCourseDetails({ ...good, price: 2000, listPrice: 1999 })).toEqual({
-      ok: false,
-      errors: { listPrice: "list_below_price" },
-    });
-    expect(validateCourseDetails({ ...good, price: 1999, listPrice: 1999 }).ok).toBe(true);
+  it("has one price: a list price in the input is ignored and never returned (D100)", () => {
+    const res = validateCourseDetails({ ...good, price: 1999, listPrice: 1 } as typeof good);
+    expect(res.ok).toBe(true);
+    if (res.ok) expect(res.details).not.toHaveProperty("listPrice");
   });
   it("accepts a free course and refuses prices above the limit", () => {
-    expect(validateCourseDetails({ ...good, price: 0, listPrice: 0 }).ok).toBe(true);
-    expect(validateCourseDetails({ ...good, price: 100_001, listPrice: 100_001 }).ok).toBe(false);
+    expect(validateCourseDetails({ ...good, price: 0 }).ok).toBe(true);
+    expect(validateCourseDetails({ ...good, price: 100_001 }).ok).toBe(false);
   });
   it("checks text lengths", () => {
     expect(validateCourseDetails({ ...good, tagline: "x".repeat(161) })).toMatchObject({
@@ -137,5 +134,31 @@ describe("validateCourseDetails", () => {
     });
     expect(validateCourseDetails({ ...good, riasecTypes: "E" })).toMatchObject({ ok: false });
     expect(validateCourseDetails({ ...good, riasecTypes: [] })).toMatchObject({ ok: true });
+  });
+});
+
+describe("checkPublishable", () => {
+  it.each([
+    [999, 1, "ok"],
+    [1, 5, "ok"],
+    [0, 1, "no_price"],
+    [-5, 1, "no_price"],
+    [9.5, 1, "no_price"],
+    [999, 0, "no_lessons"],
+    [0, 0, "no_price"], // price is named first: "Set a price first"
+  ])("price %s with %s published lessons is %s", (price, lessons, expected) => {
+    expect(checkPublishable(price, lessons)).toBe(expected);
+  });
+});
+
+describe("leavesCourseWithoutLiveLesson", () => {
+  it.each([
+    ["published", 1, true, true],
+    ["published", 2, true, false],
+    ["published", 1, false, false], // lesson not live: nothing changes
+    ["draft", 1, true, false],
+    ["draft", 0, false, false],
+  ] as const)("%s course, %s live lessons, lesson live %s -> %s", (state, count, live, expected) => {
+    expect(leavesCourseWithoutLiveLesson(state, count, live)).toBe(expected);
   });
 });

@@ -36,7 +36,6 @@ const details = {
   category: "Design",
   level: "Beginner",
   price: 500,
-  listPrice: 900,
   instructorName: "Test Teacher",
 };
 

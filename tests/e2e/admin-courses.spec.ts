@@ -45,11 +45,8 @@ test.describe("admin: add, edit, publish and unpublish a course", () => {
       await dialog.getByLabel("Category").selectOption("Communication");
       await dialog.getByLabel("Level").selectOption("Beginner");
       await dialog.getByLabel("Price (₹)", { exact: true }).fill("1500");
-      await dialog.getByLabel("List price (₹)", { exact: true }).fill("1000");
+      await expect(dialog.getByLabel("List price (₹)")).toHaveCount(0); // one price only (D100)
       await dialog.getByLabel("Instructor name").fill("Priya Sharma");
-      await dialog.getByRole("button", { name: "Create course" }).click();
-      await expect(dialog.getByText("The list price cannot be lower than the price.")).toBeVisible();
-      await dialog.getByLabel("List price (₹)", { exact: true }).fill("2500");
 
       // Interest chips: strongest first, at most three.
       const interests = dialog.getByTestId("course-interests");
@@ -141,7 +138,10 @@ test.describe("admin: add, edit, publish and unpublish a course", () => {
       await expect(preview).toBeVisible();
       await expect(preview).toHaveAttribute("src", new RegExp(`/covers/${slug}/[^/]+/cover\\.png`));
       await expect(cover.getByTestId("cover-error")).toHaveCount(0);
-      expect(await preview.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+      // The address appears before the file has arrived: wait for the picture to load instead of asking once.
+      await expect
+        .poll(() => preview.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
+        .toBe(true);
       await visitorPage.goto("/learn");
       const card = visitorPage.locator("article:visible").filter({ has: visitorPage.locator("h3"), hasText: title });
       await expect(card.getByTestId("course-cover")).toHaveAttribute("src", new RegExp(`/covers/${slug}/`));

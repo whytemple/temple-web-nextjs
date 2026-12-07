@@ -126,9 +126,10 @@ test.describe("learner page: lesson description, skills and files", () => {
     await expect(page.getByTestId("buy-course")).toHaveCount(0);
 
     await page.goto("/my-self");
-    const card = page.getByRole("article").filter({ has: page.locator(`a[href="/learn/${COURSE}"]`) });
+    const card = page.getByRole("article").filter({ has: page.locator(`a[href^="/learn/${COURSE}"]`) });
     await expect(card).toContainText("Enrolled", { timeout: 15_000 });
-    await expect(card).toContainText("Open course");
+    // An owned real course shows where the learner is (T4c): "Start learning" until a lesson is finished, then "Continue".
+    await expect(card).toContainText(/Start learning|Continue learning/);
   });
 
   // The fake video provider gives a URL the test browser cannot decode, so "the video ended" is sent by hand.

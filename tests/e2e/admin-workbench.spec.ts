@@ -6,7 +6,14 @@
 import path from "node:path";
 import { expect, revealStreamedBoundariesAtOnce, test, type BrowserContext, type Page } from "../support/fixtures";
 import { enterCode, requestCode } from "../support/chat-e2e";
-import { e2eAdminPhone, removeRealCourse, seedExtraLesson, seedRealCourse, seedWorkbenchLessons } from "../support/e2e";
+import {
+  e2eAdminPhone,
+  makeCourseLiveWithOneLesson,
+  removeRealCourse,
+  seedExtraLesson,
+  seedRealCourse,
+  seedWorkbenchLessons,
+} from "../support/e2e";
 
 /** Nothing may be wider than the screen (a phone-emulating browser grows its layout, so scrollWidth alone can lie). */
 async function expectFitsScreen(page: Page) {
@@ -95,6 +102,32 @@ test.describe("admin: the lesson workbench", () => {
     await expect(rows()).toHaveCount(3); // the rail shows every lesson again
     await expect(page.getByTestId("lesson-drag-handle")).toHaveCount(3);
     await expectFitsScreen(page);
+  });
+
+  test("the last live lesson of a live course cannot be unpublished or removed", async () => {
+    await makeCourseLiveWithOneLesson(slug);
+    await page.reload();
+    const message = "This is the last live lesson. Unpublish the course first.";
+    const detail = page.getByTestId("admin-lesson-detail");
+    await rows().filter({ hasText: "WB complete" }).first().click();
+    await expect(detail.getByTestId("admin-lesson-heading")).toHaveText("WB complete");
+
+    // Unpublish: refused, with the plain message; the lesson stays published.
+    await expect(async () => {
+      await detail.getByTestId("admin-lesson-publish").click();
+      await expect(detail.getByTestId("admin-lesson-error")).toHaveText(message, { timeout: 2000 });
+    }).toPass({ timeout: 15_000 });
+    await expect(detail.getByTestId("admin-lesson-publish")).toHaveText("Unpublish");
+    await expectFitsScreen(page);
+
+    // Remove: the confirm dialog stays open and shows the same message.
+    await detail.getByRole("button", { name: /^Remove WB complete/ }).click();
+    const dialog = page.getByRole("dialog", { name: "Remove this lesson?" });
+    await dialog.getByRole("button", { name: "Remove lesson" }).click();
+    await expect(dialog.getByText(message)).toBeVisible();
+    await expectFitsScreen(page);
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(rows().filter({ hasText: "WB complete" })).toHaveCount(1);
   });
 
   test("Trash shows its counts, the amber chip and the 3-day rule", async () => {

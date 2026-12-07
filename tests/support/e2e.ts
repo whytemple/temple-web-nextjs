@@ -178,8 +178,70 @@ export async function activeAccessByPhone(nationalNumber: string): Promise<strin
 }
 
 /** Removes every access row (active or revoked) of a learner an e2e test made, so nothing is left behind. */
+/** The id of a seeded learner lesson ("E2E learner <suffix>") of a course. */
+export async function seededLessonId(courseSlug: string, suffix: string): Promise<string> {
+  const { rows } = await db().query<{ id: string }>(`select id from lessons where course_slug = $1 and title = $2`, [
+    courseSlug,
+    `${LEARNER_SEED_PREFIX}${suffix}`,
+  ]);
+  if (!rows[0]) throw new Error(`no seeded lesson "${suffix}" in ${courseSlug}`);
+  return rows[0].id;
+}
+
+/**
+ * Writes a learner's progress row for a seeded lesson, as the player would: `msAgo` says how long ago it was touched
+ * (resume opens the lesson touched last), `completed` marks it finished.
+ */
+export async function touchLessonByPhone(
+  nationalNumber: string,
+  courseSlug: string,
+  suffix: string,
+  opts: { msAgo: number; completed?: boolean },
+): Promise<void> {
+  const lessonId = await seededLessonId(courseSlug, suffix);
+  const at = new Date(Date.now() - opts.msAgo);
+  await db().query(
+    `insert into lesson_progress (user_id, lesson_id, position_sec, completed_at, updated_at)
+     select id, $2, 30, $3, $4 from auth_user where "phoneNumber" = $1
+     on conflict (user_id, lesson_id) do update set completed_at = excluded.completed_at, updated_at = excluded.updated_at`,
+    [`+91${nationalNumber}`, lessonId, opts.completed ? at : null, at],
+  );
+}
+
+/** Moves a real e2e course between draft and published (an admin's Publish / Unpublish). */
+export async function setRealCourseState(slug: string, state: "draft" | "published"): Promise<void> {
+  if (!slug.startsWith("e2e-")) throw new Error("e2e course slugs start with e2e-");
+  await db().query(
+    `update courses set state = $2::course_state, published_at = case when $2::course_state = 'published' then now() else null end where slug = $1`,
+    [slug, state],
+  );
+}
+
+/** Like `grantAccessByPhone`, but as a PURCHASE (what a paid order leaves): the admin's Revoke then warns about the refund. */
+export async function grantPurchaseAccessByPhone(nationalNumber: string, slug: string): Promise<void> {
+  if (!slug.startsWith("e2e-") && slug !== "ux-design-essentials") throw new Error("e2e course slugs start with e2e-");
+  const { rows } = await db().query<{ id: string }>(`select id from auth_user where "phoneNumber" = $1`, [
+    `+91${nationalNumber}`,
+  ]);
+  const userId = rows[0]?.id;
+  if (!userId) throw new Error(`no user with phone ${nationalNumber}`);
+  // A purchase always has its paid order (a database check says so).
+  const { rows: order } = await db().query<{ id: string }>(
+    `insert into orders (user_id, product_kind, product_slug, product_title, course_slugs, price_paise, amount_paise, provider, status)
+     values ($1, 'course', $2, 'E2E seeded purchase', array[$2]::text[], 49900, 49900, 'fake', 'paid') returning id`,
+    [userId, slug],
+  );
+  await db().query(
+    `insert into entitlements (user_id, course_slug, source, order_id) values ($1, $2, 'purchase', $3)`,
+    [userId, slug, order[0]!.id],
+  );
+}
+
 export async function removeAccessByPhone(nationalNumber: string): Promise<void> {
   await db().query(`delete from entitlements where user_id in (select id from auth_user where "phoneNumber" = $1)`, [
+    `+91${nationalNumber}`,
+  ]); // Seeded purchases leave an order behind: orders restrict deleting their user.
+  await db().query(`delete from orders where user_id in (select id from auth_user where "phoneNumber" = $1)`, [
     `+91${nationalNumber}`,
   ]);
 }
@@ -370,6 +432,15 @@ export async function seedWorkbenchLessons(courseSlug: string): Promise<void> {
   await insert("WB needs two", 2);
   await withVideo(await insert("WB complete", 3, { described: true }));
   await withVideo(await insert("WB trashed soon", 4, { described: true, deletedDaysAgo: 29 }));
+}
+
+/** Makes the course live with exactly ONE live lesson ("WB complete" from `seedWorkbenchLessons`). */
+export async function makeCourseLiveWithOneLesson(courseSlug: string): Promise<void> {
+  if (!courseSlug.startsWith("e2e-")) throw new Error("e2e course slugs start with e2e-");
+  await db().query(`update lessons set published_at = now() where course_slug = $1 and title = 'WB complete'`, [
+    courseSlug,
+  ]);
+  await db().query(`update courses set state = 'published', published_at = now() where slug = $1`, [courseSlug]);
 }
 
 /** A lesson added behind the page's back, as another admin would (the test page does not know about it yet). */

@@ -3,7 +3,13 @@
 // sees it listed, and revokes it after a confirm. Needs network access (Turnstile) for the logins.
 import { expect, revealStreamedBoundariesAtOnce, test, type BrowserContext, type Page } from "../support/fixtures";
 import { enterCode, requestCode } from "../support/chat-e2e";
-import { activeAccessByPhone, e2eAdminPhone, newLearnerPhone, removeAccessByPhone } from "../support/e2e";
+import {
+  activeAccessByPhone,
+  e2eAdminPhone,
+  grantPurchaseAccessByPhone,
+  newLearnerPhone,
+  removeAccessByPhone,
+} from "../support/e2e";
 
 const COURSE_SLUG = "ux-design-essentials";
 const COURSE_TITLE = "UX Design Essentials"; // sample course (courses.ts); check below that the title matches
@@ -111,6 +117,26 @@ test.describe("admin: course access on the users page", () => {
     // The list comes from the server: it is still correct after a reload.
     await page.reload();
     await expect(page.getByTestId("course-access-open").first()).toContainText("Course access (0)");
+  });
+
+  test("revoking a PAID course warns that it does not refund; a manual grant does not", async () => {
+    await grantPurchaseAccessByPhone(learnerPhone, COURSE_SLUG);
+    await page.goto(`/admin/users?q=${learnerPhone}`);
+    const open = page.getByTestId("course-access-open").first();
+    const dialog = page.getByTestId("course-access-dialog");
+    await expect(async () => {
+      await open.click();
+      await expect(dialog).toBeVisible({ timeout: 1500 });
+    }).toPass();
+    await dialog.getByRole("button", { name: `Revoke access to ${COURSE_TITLE}` }).click();
+    const confirm = page.getByRole("dialog").filter({ hasText: "Revoke paid access?" });
+    await expect(confirm.getByTestId("revoke-paid-warning")).toHaveText(
+      "This learner paid for this course. Revoke ends their access but does not refund them. To refund, use Razorpay.",
+    );
+    await expectFitsScreen(page);
+    await confirm.getByRole("button", { name: "Cancel" }).click();
+    expect(await activeAccessByPhone(learnerPhone)).toEqual([COURSE_SLUG]); // nothing changed
+    await removeAccessByPhone(learnerPhone);
   });
 
   test("a failed action shows a clear error and keeps the dialog", async () => {

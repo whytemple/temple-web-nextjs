@@ -12,7 +12,12 @@ const ci = !!process.env.CI;
 // almost every test logs in with a code from it.
 const port = 3100;
 // Specs that seed or publish courses the other specs also look at: they run in their own projects, after the others.
-const LEARNER_SPEC = ["**/learner-lesson-details.spec.ts", "**/admin-courses.spec.ts", "**/admin-workbench.spec.ts"];
+const LEARNER_SPEC = [
+  "**/learner-lesson-details.spec.ts",
+  "**/admin-courses.spec.ts",
+  "**/admin-workbench.spec.ts",
+  "**/resume-my-learning.spec.ts",
+];
 const testDbUrl = assertTestDbUrl(process.env.TEST_DATABASE_URL);
 
 export default defineConfig({

@@ -9,7 +9,12 @@ import { readdirSync, readFileSync } from "node:fs";
 
 const SPEC_DIR = "tests/e2e";
 // Same list as LEARNER_SPEC in playwright.config.ts: these seed shared courses, so they run after the others.
-const LEARNER_SPECS = new Set(["learner-lesson-details.spec.ts", "admin-courses.spec.ts", "admin-workbench.spec.ts"]);
+const LEARNER_SPECS = new Set([
+  "learner-lesson-details.spec.ts",
+  "admin-courses.spec.ts",
+  "admin-workbench.spec.ts",
+  "resume-my-learning.spec.ts",
+]);
 
 // First column: a changed path. Second: the specs that exercise it. Keep in step with the module layout.
 const MAP = [
@@ -18,8 +23,16 @@ const MAP = [
   [/^src\/modules\/commerce\//, ["checkout.spec.ts"]],
   [
     /^src\/(modules\/catalog\/|integrations\/video\/|app\/\(learner\)\/)/,
-    ["video-admin.spec.ts", "learner-lesson-details.spec.ts", "admin-courses.spec.ts", "admin-workbench.spec.ts"],
+    [
+      "video-admin.spec.ts",
+      "learner-lesson-details.spec.ts",
+      "admin-courses.spec.ts",
+      "admin-workbench.spec.ts",
+      "resume-my-learning.spec.ts",
+    ],
   ],
+  [/^src\/components\/admin\//, ["admin-courses.spec.ts", "admin-workbench.spec.ts", "admin-course-access.spec.ts"]],
+  [/^src\/components\/learn\//, ["learner-lesson-details.spec.ts", "resume-my-learning.spec.ts", "checkout.spec.ts"]],
   [/^src\/modules\/leads\//, ["callbacks-admin.spec.ts", "report.spec.ts"]],
   [/^src\/app\/\(public\)\//, ["home.spec.ts", "mobile-menu.spec.ts", "checkout.spec.ts"]],
 ];
