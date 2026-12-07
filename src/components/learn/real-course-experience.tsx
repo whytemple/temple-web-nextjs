@@ -8,9 +8,12 @@ import { Button } from "@/components/ui/button";
 import { ProgressBar } from "@/components/ui/misc";
 import { cn, formatClock, formatHours, formatPrice } from "@/lib/format";
 import type { CourseContentView, LessonView, ProgressView, ResourceView } from "@/modules/catalog/types";
+import type { Offer } from "@/modules/commerce/types";
 import { CourseTabs } from "./course-tabs";
+import { LazyCheckoutModal } from "./lazy-checkout-modal";
 import { LessonDetails } from "./lesson-details";
 import { LessonNav, type NavTarget } from "./lesson-nav";
+import { OfferHint } from "./offer-hint";
 import { RealPlayer } from "./real-player";
 
 export type RealCourseInfo = {
@@ -30,14 +33,35 @@ type Props = {
   resources: ResourceView[];
   loggedIn: boolean;
   owned: boolean;
+  /** Published and priced: the checkout can sell it. False on a draft (only admins see one). */
+  forSale: boolean;
+  /** The offer bar's code, when it is a real coupon that works on this course: "Get it for ₹X with code Y". */
+  offer: Offer | null;
+  /** The bot-check site key for the checkout's OTP step (public, not a secret). */
+  siteKey: string;
   progress: Record<string, ProgressView>;
 };
 
 /**
  * V5 course page for a REAL course. Lessons, access and progress arrive from the server (nothing here reads the
- * browser-only demo store). "Buy now" is a disabled placeholder until payments exist.
+ * browser-only demo store). "Unlock full course" (and "Buy to unlock" on a locked lesson) opens the same checkout as a
+ * sample course (docs/specs/payments.md, "Real courses"); after paying, the checkout refreshes the page and `owned`
+ * arrives true.
  */
-export function RealCourseExperience({ course, content, lessons, resources, loggedIn, owned, progress }: Props) {
+export function RealCourseExperience({
+  course,
+  content,
+  lessons,
+  resources,
+  loggedIn,
+  owned,
+  forSale,
+  offer,
+  siteKey,
+  progress,
+}: Props) {
+  const [buying, setBuying] = useState(false);
+  const startBuying = useCallback(() => setBuying(true), []);
   const [completed, setCompleted] = useState<Set<string>>(
     () =>
       new Set(
@@ -76,9 +100,13 @@ export function RealCourseExperience({ course, content, lessons, resources, logg
   /** Log in and come back to one lesson (same-site path, checked again by the login page). */
   const lessonLoginHref = (id: string) => `/login?next=${encodeURIComponent(`/learn/${course.slug}?lesson=${id}`)}`;
 
-  const buy = (
+  const buy = forSale ? (
+    <Button onClick={startBuying} className="shrink-0" data-testid="buy-course">
+      Unlock full course
+    </Button>
+  ) : (
     <Button disabled className="shrink-0" data-testid="buy-disabled">
-      Payments coming soon
+      Not for sale yet
     </Button>
   );
 
@@ -123,12 +151,16 @@ export function RealCourseExperience({ course, content, lessons, resources, logg
               <ProgressBar value={pct} tone="brand" aria-label="Course progress" />
             </div>
           ) : (
-            <div className="hidden flex-wrap items-center justify-end gap-x-3.5 gap-y-2.5 md:flex">
-              <span className="font-display text-[32px] leading-none font-medium tracking-[-0.5px] text-ink">
-                {formatPrice(course.price)}
-              </span>
-              <span className="text-[15px] text-muted line-through">{formatPrice(course.listPrice)}</span>
-              {buy}
+            // Phones get the sticky bar at the bottom instead.
+            <div className="hidden flex-col items-end gap-2 md:flex">
+              <div className="flex flex-wrap items-center justify-end gap-x-3.5 gap-y-2.5">
+                <span className="font-display text-[32px] leading-none font-medium tracking-[-0.5px] text-ink">
+                  {formatPrice(course.price)}
+                </span>
+                <span className="text-[15px] text-muted line-through">{formatPrice(course.listPrice)}</span>
+                {buy}
+              </div>
+              {offer && <OfferHint offer={offer} />}
             </div>
           )}
         </div>
@@ -147,6 +179,7 @@ export function RealCourseExperience({ course, content, lessons, resources, logg
               owned={owned}
               loginHref={lessonLoginHref(lesson.id)}
               nextLoginHref={nextLesson ? lessonLoginHref(nextLesson.id) : loginHref}
+              onBuy={forSale ? startBuying : undefined}
               onCompleted={onCompleted}
               next={target(nextLesson)}
               onNext={(auto) => nextLesson && go(nextLesson.id, auto)}
@@ -258,15 +291,26 @@ export function RealCourseExperience({ course, content, lessons, resources, logg
         </div>
       </main>
 
+      {/* Phones: the purchase card becomes a sticky bottom bar (design-system mobile rule). */}
       {!owned && (
-        <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-3 border-t border-line bg-white px-4.5 py-3 md:hidden">
-          <span className="flex flex-col leading-tight">
-            <span className="text-[13px] text-muted line-through">{formatPrice(course.listPrice)}</span>
-            <span className="font-display text-[22px] font-medium text-ink">{formatPrice(course.price)}</span>
-          </span>
-          {buy}
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white px-4.5 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] md:hidden">
+          <div className="flex items-center justify-between gap-3">
+            <span className="flex flex-col leading-tight">
+              <span className="text-[13px] text-muted line-through">{formatPrice(course.listPrice)}</span>
+              <span className="font-display text-[22px] font-medium text-ink">{formatPrice(course.price)}</span>
+            </span>
+            {buy}
+          </div>
+          {offer && <OfferHint offer={offer} className="mt-2" />}
         </div>
       )}
+
+      {/* Kept mounted after paying, so the success step stays on screen while the page refreshes to "owned". */}
+      <LazyCheckoutModal
+        product={buying ? { kind: "course", slug: course.slug } : null}
+        onClose={() => setBuying(false)}
+        siteKey={siteKey}
+      />
     </div>
   );
 }

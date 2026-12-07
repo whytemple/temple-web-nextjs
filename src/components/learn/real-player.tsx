@@ -49,6 +49,8 @@ type Props = {
   loginHref: string;
   /** Log in, then come back to the next lesson (used by the "Up next" card). */
   nextLoginHref: string;
+  /** Opens the checkout for this course. Absent when the course is not for sale (a draft): Buy is then disabled. */
+  onBuy?: () => void;
   onCompleted: (lessonId: string) => void;
   /** The lesson after this one (null on the last lesson). */
   next: NavTarget;
@@ -69,6 +71,7 @@ export function RealPlayer({
   owned,
   loginHref,
   nextLoginHref,
+  onBuy,
   onCompleted,
   next,
   onNext,
@@ -200,8 +203,8 @@ export function RealPlayer({
         <Overlay icon={<Lock className="size-6" aria-hidden />} title={lesson.title} label={label}>
           <p className="max-w-md text-sm text-white/75">This lesson is part of the full course.</p>
           <div className="flex flex-wrap justify-center gap-3">
-            <Button variant="sun" disabled>
-              Buy to unlock — coming soon
+            <Button variant="sun" onClick={onBuy} disabled={!onBuy} data-testid="player-buy">
+              Buy to unlock
             </Button>
             <Button variant="light" onClick={onWatchPreview}>
               Watch a free preview
@@ -347,6 +350,7 @@ export function RealPlayer({
           next={next}
           loggedIn={loggedIn}
           loginHref={nextLoginHref}
+          onBuy={onBuy}
           onPlayNow={() => onNext(true)}
           onReplay={() => {
             const v = videoRef.current;

@@ -2,15 +2,15 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { CouponsView } from "@/components/admin/coupons-view";
 import { requireAdmin } from "@/modules/auth/service";
+import { listProductOptions } from "@/modules/catalog/service";
 import { listCoupons } from "@/modules/commerce/service";
-import { PRODUCT_OPTIONS as PRODUCTS } from "./products";
 
 export const metadata: Metadata = { title: "Coupons" };
 
 // The session and the database are request-time work, so they sit inside Suspense (Cache Components).
 async function Coupons() {
   const session = await requireAdmin("/admin/coupons");
-  const result = await listCoupons(session);
+  const [result, products] = await Promise.all([listCoupons(session), listProductOptions()]);
   if (!result.ok) {
     return (
       <div className="mx-auto max-w-xl py-16 text-center">
@@ -19,7 +19,7 @@ async function Coupons() {
       </div>
     );
   }
-  return <CouponsView coupons={result.coupons} products={PRODUCTS} barCouponId={result.barCouponId} now={new Date()} />;
+  return <CouponsView coupons={result.coupons} products={products} barCouponId={result.barCouponId} now={new Date()} />;
 }
 
 export default function CouponsPage() {

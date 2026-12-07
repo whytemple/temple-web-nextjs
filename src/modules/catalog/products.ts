@@ -1,4 +1,5 @@
-// Pure: what can be sold, from the sample catalog (courses.ts). No server code, no database. Public through catalog/service.ts.
+// Pure: what can be sold from the SAMPLE catalog (courses.ts). No server code, no database, so unit tests need neither.
+// The lookup for both kinds of course (samples + the `courses` table) is sale.ts, public through catalog/service.ts.
 import { BUNDLES, getBundle, getCourse, type Bundle } from "./courses";
 
 export type { Bundle } from "./courses";
@@ -19,10 +20,10 @@ export type ProductForSale = {
 };
 
 /** Catalog prices are whole rupees; money elsewhere is integer paise. */
-const toPaise = (rupees: number) => Math.round(rupees * 100);
+export const toPaise = (rupees: number) => Math.round(rupees * 100);
 
-/** A course or bundle with its server-side price in paise, or null if there is no such product. */
-export function getProductForSale(kind: ProductKind, slug: string): ProductForSale | null {
+/** A sample course or bundle with its server-side price in paise, or null if there is no such sample product. */
+export function sampleProductForSale(kind: ProductKind, slug: string): ProductForSale | null {
   if (kind === "course") {
     const course = getCourse(slug);
     if (!course) return null;
@@ -57,8 +58,8 @@ export function listBundles(): Bundle[] {
   return BUNDLES;
 }
 
-/** Course titles by slug; unknown slugs are left out. */
-export function courseTitles(slugs: readonly string[]): Map<string, string> {
+/** Sample course titles by slug; unknown slugs (including real courses) are left out. */
+export function sampleCourseTitles(slugs: readonly string[]): Map<string, string> {
   const titles = new Map<string, string>();
   for (const slug of slugs) {
     const course = getCourse(slug);

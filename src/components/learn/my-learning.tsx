@@ -5,6 +5,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { ProgressBar } from "@/components/ui/misc";
 import { allLessons, COURSES, getCourse, type Course } from "@/modules/catalog/courses";
 import { sampleSummary } from "@/modules/catalog/course-summary";
+import type { CourseSummary } from "@/modules/catalog/types";
 import { useAppState } from "@/lib/store";
 import { CourseCard } from "./course-card";
 
@@ -12,16 +13,20 @@ import { CourseCard } from "./course-card";
 const MORE_LIMIT = 4;
 
 /**
- * V5 My Learning (row 10) on the sample catalog (D92). Owned courses come from the server (commerce entitlements);
- * `ownedSlugs` is null while they load. Lesson progress stays in this browser until the video feature. `report` is the
- * server-rendered report card.
+ * V5 My Learning (row 10). Owned courses come from the server (commerce entitlements); `ownedSlugs` is null while they
+ * load. Owned REAL courses arrive as summaries in `realCourses` and are listed first (docs/specs/payments.md, "Real
+ * courses"); their progress is on the server, shown on the course page. Sample-course progress stays in this browser.
+ * `report` is the server-rendered report card.
  */
 export function MyLearning({
   ownedSlugs,
+  realCourses = [],
   report,
   siteKey,
 }: {
   ownedSlugs: string[] | null;
+  /** The learner's owned real courses (any state: an unpublished one they bought is still theirs, D98). */
+  realCourses?: CourseSummary[];
   report?: ReactNode;
   /** Bot-check site key for the checkout's OTP step (D101), used by the course cards' Buy now. Public, not a secret. */
   siteKey: string;
@@ -30,6 +35,7 @@ export function MyLearning({
   const hydrated = ownedSlugs !== null;
   const owned = ownedSlugs ?? [];
   const courses = owned.map(getCourse).filter((c): c is Course => !!c);
+  const enrolled = [...realCourses, ...courses.map(sampleSummary)];
   const more = COURSES.filter((c) => !owned.includes(c.slug)).slice(0, MORE_LIMIT);
 
   // "Continue learning": the first course that is started but not finished.
@@ -87,7 +93,7 @@ export function MyLearning({
           </h2>
           {!hydrated ? (
             <div className="h-48 animate-pulse rounded-[20px] bg-mist" aria-busy="true" />
-          ) : courses.length === 0 ? (
+          ) : enrolled.length === 0 ? (
             <div className="max-w-155 rounded-[20px] border border-line bg-paper p-8">
               <p className="mb-1.5 font-display text-[26px] text-ink">Nothing here yet</p>
               <p className="mb-4.5 text-base leading-relaxed text-body">
@@ -98,8 +104,8 @@ export function MyLearning({
             </div>
           ) : (
             <div className="grid gap-4.5 sm:grid-cols-[repeat(auto-fill,minmax(270px,1fr))]">
-              {courses.map((c) => (
-                <CourseCard key={c.slug} course={sampleSummary(c)} owned={owned.includes(c.slug)} siteKey={siteKey} />
+              {enrolled.map((c) => (
+                <CourseCard key={c.slug} course={c} owned siteKey={siteKey} />
               ))}
             </div>
           )}

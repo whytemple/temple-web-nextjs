@@ -4,6 +4,7 @@ import { MyLearning } from "@/components/learn/my-learning";
 import { MyReportCard } from "@/components/report/my-report-card";
 import { env } from "@/lib/env";
 import { requireUser } from "@/modules/auth/service";
+import { getCourseSummary, type CourseSummary } from "@/modules/catalog/service";
 import { ownedCourseSlugs } from "@/modules/commerce/service";
 
 export const metadata: Metadata = {
@@ -22,7 +23,11 @@ const report = (
 
 async function MyLearningWithCourses() {
   const session = await requireUser("/my-self");
-  return <MyLearning ownedSlugs={await ownedCourseSlugs(session.userId)} report={report} siteKey={SITE_KEY} />;
+  const ownedSlugs = await ownedCourseSlugs(session.userId);
+  // Owned real courses (database rows) as plain summaries; a sample slug answers with kind "sample" and is left out.
+  const summaries = await Promise.all(ownedSlugs.map((slug) => getCourseSummary(slug)));
+  const realCourses = summaries.filter((c): c is CourseSummary => c?.kind === "real");
+  return <MyLearning ownedSlugs={ownedSlugs} realCourses={realCourses} report={report} siteKey={SITE_KEY} />;
 }
 
 // The fallback has no report card: putting `report` in both the fallback and the content rendered (and queried) the

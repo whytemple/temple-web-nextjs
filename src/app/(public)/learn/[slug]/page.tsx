@@ -60,11 +60,11 @@ export default async function CoursePage({ params }: PageProps<"/learn/[slug]">)
     );
   }
   // Anything else is a real course (or nothing): it reads the database at request time, so inside Suspense. RealCourse
-  // answers "not found" for an unknown slug and for a course that is not published (admins excepted). Real courses are
-  // not sold yet (checkout sells sample courses and bundles only, D99).
+  // answers "not found" for an unknown slug and for a course that is not published (admins excepted). A published real
+  // course is sold through the same checkout (docs/specs/payments.md, "Real courses").
   return (
     <Suspense fallback={<RealCourseSkeleton />}>
-      <RealCourse slug={slug} />
+      <RealCourse slug={slug} siteKey={SITE_KEY} />
     </Suspense>
   );
 }

@@ -22,7 +22,7 @@ import {
   type BuyerContact,
   type SessionView,
 } from "@/modules/auth/service";
-import { courseTitles, getProductForSale, type ProductForSale } from "@/modules/catalog/service";
+import { courseTitles, getProductForSale, productTitles, type ProductForSale } from "@/modules/catalog/service";
 import { ORDERS_PAGE_SIZE, orderPageCount, orderSearchTerms, type OrderFilters } from "./admin-orders";
 import { normalizeCode, validateNewCoupon, type CouponRule, type NewCouponInput } from "./coupons";
 import { RECEIPT_JOB } from "./jobs";
@@ -158,8 +158,8 @@ const toOfferDiscount = (row: offersRepo.OfferRow): OfferDiscount => ({
   value: row.discountValue,
 });
 
-const toProductView = (product: ProductForSale): ProductView => {
-  const titles = courseTitles(product.courseSlugs);
+const toProductView = async (product: ProductForSale): Promise<ProductView> => {
+  const titles = await courseTitles(product.courseSlugs);
   return {
     kind: product.kind,
     slug: product.slug,
@@ -266,7 +266,7 @@ async function priceFor(
   userId: string | null,
   d: Pick<CommerceDeps, "learnerPhoneKey">,
 ): Promise<CommerceResult<Priced>> {
-  const product = getProductForSale(input.kind, input.slug);
+  const product = await getProductForSale(input.kind, input.slug);
   if (!product) return { ok: false, code: "not_found" };
   const pricedProduct = { kind: product.kind, slug: product.slug, pricePaise: product.pricePaise };
   if (input.couponCode == null || input.couponCode.trim() === "") {
@@ -387,7 +387,7 @@ export async function getOfferBar(deps?: Partial<CommerceDeps>): Promise<OfferBa
 
 /** "Get it for ₹X with code Y" on a product page: the offer bar's coupon, when it works on this product (D100, D108). */
 export async function offerFor(kind: ProductKind, slug: string, deps?: Partial<CommerceDeps>): Promise<Offer | null> {
-  const product = getProductForSale(kind, slug);
+  const product = await getProductForSale(kind, slug);
   if (!product) return null;
   return barOffer(product, null, withDefaults(deps).now());
 }
@@ -432,7 +432,7 @@ export async function previewCheckout(
       );
   return {
     ok: true,
-    product: toProductView(priced.product),
+    product: await toProductView(priced.product),
     price: priced.price,
     ownedSlugs: priced.product.courseSlugs.filter((slug) => owned.has(slug)),
     offer,
@@ -905,11 +905,11 @@ export async function createCoupon(
   now: Date = new Date(),
 ): Promise<CommerceResult<{ coupon: CouponView }>> {
   if (!isAdmin(session)) return { ok: false, code: "forbidden" };
-  const checked = validateNewCoupon(
-    input satisfies NewCouponInput,
-    now,
-    (p) => getProductForSale(p.kind, p.slug)?.pricePaise ?? null,
-  );
+  // Drafts count: an admin may set up a coupon for a course before it is published (checkout still refuses drafts).
+  const limitedTo = input.product
+    ? await getProductForSale(input.product.kind, input.product.slug, { includeDrafts: true })
+    : null;
+  const checked = validateNewCoupon(input satisfies NewCouponInput, now, () => limitedTo?.pricePaise ?? null);
   if (!checked.ok) return { ok: false, code: "invalid_input", reason: checked.reason };
   const c = checked.coupon;
   // Coupons and institution codes share the checkout's code box (D105): a coupon may not take an institution code.
@@ -948,13 +948,14 @@ export async function setCouponActive(
 /** Enough for the picker: there are rarely more than a handful of live public coupons. */
 const BAR_COUPON_LIMIT = 200;
 
-const toCouponOption = (row: repo.CouponRow, usable: boolean): CouponOption => ({
+/** `titles` is keyed "<kind>:<slug>" (catalog `productTitles`). */
+const toCouponOption = (row: repo.CouponRow, usable: boolean, titles: Map<string, string>): CouponOption => ({
   id: row.id,
   code: row.code,
   discountLabel: row.kind === "percent" ? `${row.value}%` : formatPaise(row.value),
   productTitle:
     row.productKind && row.productSlug
-      ? (getProductForSale(row.productKind, row.productSlug)?.title ?? row.productSlug)
+      ? (titles.get(`${row.productKind}:${row.productSlug}`) ?? row.productSlug)
       : null,
   endsAt: row.endsAt.toISOString(),
   oncePerLearner: row.oncePerLearner,
@@ -981,10 +982,15 @@ export async function getOfferBarSettings(
   if (!isAdmin(session)) return { ok: false, code: "forbidden" };
   const now = withDefaults(deps).now();
   const [row, live] = await Promise.all([repo.getOfferBarWithCoupon(), repo.listLiveCoupons(now, BAR_COUPON_LIMIT)]);
-  const coupons = live.map((c) => toCouponOption(c, true));
   const current = row?.coupon;
+  const titles = await productTitles(
+    [...live, ...(current ? [current] : [])].flatMap((c) =>
+      c.productKind && c.productSlug ? [{ kind: c.productKind, slug: c.productSlug }] : [],
+    ),
+  );
+  const coupons = live.map((c) => toCouponOption(c, true, titles));
   if (current && !live.some((c) => c.id === current.id)) {
-    coupons.unshift(toCouponOption(current, couponLive(current, now)));
+    coupons.unshift(toCouponOption(current, couponLive(current, now), titles));
   }
   return { ok: true, bar: row ? toBarSettings(row.bar) : null, coupons };
 }

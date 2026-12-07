@@ -10,8 +10,8 @@ export const UP_NEXT_SECONDS = 5;
 /**
  * Shown over the player when a lesson ends (docs/specs/course-content.md, section 7). Three cases:
  * - last lesson: "Course complete" + Replay;
- * - next lesson locked for this learner: no countdown, + Replay, and either a "Log in" link (logged out) or a disabled
- *   "Buy to unlock" (logged in; payments do not exist yet);
+ * - next lesson locked for this learner: no countdown, + Replay, and either a "Log in" link (logged out) or "Buy to
+ *   unlock", which opens the checkout (logged in; disabled when the course is not for sale);
  * - otherwise: a 5-second countdown that starts the next lesson, with Play now and Cancel. The countdown is plain text
  *   (no animation, so reduced-motion needs nothing special), waits while the tab is hidden, and stops on Cancel or on
  *   any key press inside the card. It is not a live region (a spoken count every second would be noise). Cancel leaves "Next lesson" and "Replay".
@@ -20,6 +20,7 @@ export function UpNext({
   next,
   loggedIn,
   loginHref,
+  onBuy,
   onPlayNow,
   onReplay,
 }: {
@@ -27,6 +28,8 @@ export function UpNext({
   loggedIn: boolean;
   /** Where a logged-out visitor goes to log in (and then comes back to the next lesson). */
   loginHref: string;
+  /** Opens the checkout. Absent when the course is not for sale: Buy is then disabled. */
+  onBuy?: () => void;
   onPlayNow: () => void;
   onReplay: () => void;
 }) {
@@ -72,8 +75,8 @@ export function UpNext({
           {next.locked ? (
             <div className="flex flex-wrap justify-center gap-3">
               {loggedIn ? (
-                <Button variant="sun" disabled data-testid="up-next-buy">
-                  <Lock className="size-4" aria-hidden /> Buy to unlock — coming soon
+                <Button variant="sun" onClick={onBuy} disabled={!onBuy} data-testid="up-next-buy">
+                  <Lock className="size-4" aria-hidden /> Buy to unlock
                 </Button>
               ) : (
                 <ButtonLink href={loginHref} variant="sun" data-testid="up-next-login">

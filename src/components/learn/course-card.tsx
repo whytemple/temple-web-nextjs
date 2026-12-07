@@ -40,8 +40,9 @@ const categoryIcon: Record<CourseCategory, LucideIcon> = {
  * here instead. The card is an `article` with a stretched link on the title (a button may not sit inside a link), and
  * the Buy now button sits above that link.
  *
- * A REAL course (database row) has no Buy button yet: checkout sells sample courses and bundles only (D99), and a real
- * course's access and progress come from the server on its own page, never from the browser demo store.
+ * A REAL course (database row) shows "View course": it is bought on its own page, next to its free previews
+ * (docs/specs/payments.md, "Real courses"). Owned, it shows "Enrolled" and "Open course" but no progress bar: a real
+ * course's progress is on the server, read on its own page, never from the browser demo store.
  */
 export function CourseCard({
   course,
@@ -53,7 +54,7 @@ export function CourseCard({
   course: CourseSummary;
   /** Bot-check site key for the checkout's OTP step (D101). Public, not a secret. */
   siteKey: string;
-  /** Sample courses only, from the server (commerce entitlements). Ignored for a real course. */
+  /** From the server (commerce entitlements). */
   owned?: boolean;
   reason?: string;
   className?: string;
@@ -62,7 +63,7 @@ export function CourseCard({
   const [buying, setBuying] = useState(false);
   const slug = course.slug;
   const real = course.kind === "real";
-  const isOwned = !real && owned;
+  const isOwned = owned;
   const total = course.lessonCount;
   const done = progress[slug]?.length ?? 0;
   const Icon = getCourse(slug)?.icon ?? categoryIcon[course.category];
@@ -134,21 +135,29 @@ export function CourseCard({
           <div className="mt-auto border-t border-line pt-3.5">
             {isOwned ? (
               <div className="flex flex-col gap-3">
-                <div>
-                  <div className="mb-1.5 flex justify-between text-[13px] font-semibold text-muted">
-                    <span>
-                      {done} of {total} lessons
-                    </span>
-                    <span>{total > 0 ? Math.round((done / total) * 100) : 0}%</span>
+                {!real && (
+                  <div>
+                    <div className="mb-1.5 flex justify-between text-[13px] font-semibold text-muted">
+                      <span>
+                        {done} of {total} lessons
+                      </span>
+                      <span>{total > 0 ? Math.round((done / total) * 100) : 0}%</span>
+                    </div>
+                    <ProgressBar
+                      value={total > 0 ? done / total : 0}
+                      tone="brand"
+                      aria-label={`${course.title} progress`}
+                    />
                   </div>
-                  <ProgressBar
-                    value={total > 0 ? done / total : 0}
-                    tone="brand"
-                    aria-label={`${course.title} progress`}
-                  />
-                </div>
+                )}
                 <span className="inline-flex min-h-11 w-full items-center justify-center rounded-full border-[1.5px] border-brand-600 bg-brand-600 px-4 text-sm font-bold text-white transition-colors group-hover:border-brand-800 group-hover:bg-brand-800">
-                  {done >= total ? "Review course" : done > 0 ? "Continue learning" : "Start learning"}
+                  {real
+                    ? "Open course"
+                    : done >= total
+                      ? "Review course"
+                      : done > 0
+                        ? "Continue learning"
+                        : "Start learning"}
                 </span>
               </div>
             ) : (

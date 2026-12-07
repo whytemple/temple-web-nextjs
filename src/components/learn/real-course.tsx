@@ -1,6 +1,7 @@
 import { getSession } from "@/modules/auth/service";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import {
   getCourseContent,
   getCourseSummary,
@@ -8,7 +9,7 @@ import {
   listLessons,
   listProgress,
 } from "@/modules/catalog/service";
-import { hasAccess } from "@/modules/commerce/service";
+import { hasAccess, offerFor } from "@/modules/commerce/service";
 import { RealCourseExperience } from "./real-course-experience";
 
 /**
@@ -19,8 +20,16 @@ import { RealCourseExperience } from "./real-course-experience";
  * else gets not found.
  * The course text comes from `getCourseContent` (the admin's text, or courses.ts until one is saved); the course object
  * itself holds an icon component, so only plain data is passed down.
+ * A published course is sold through the same checkout as sample courses (docs/specs/payments.md, "Real courses").
  */
-export async function RealCourse({ slug }: { slug: string }) {
+export async function RealCourse({
+  slug,
+  siteKey,
+}: {
+  slug: string;
+  /** The bot-check site key for the checkout's OTP step (public, not a secret). */
+  siteKey: string;
+}) {
   const [course, session] = await Promise.all([getCourseSummary(slug), getSession()]);
   if (!course || course.kind !== "real") notFound();
   const unpublished = course.state !== "published";
@@ -36,7 +45,15 @@ export async function RealCourse({ slug }: { slug: string }) {
     getCourseContent(slug),
   ]);
   if (!content) notFound();
-  const owned = session ? await hasAccess(session.userId, slug) : false;
+  // For sale only while published and priced (docs/specs/payments.md, "Real courses"); checkout checks again on Pay.
+  const forSale = !unpublished && course.price >= 1;
+  await connection(); // request time only: the offer check reads the clock (coupon end date)
+  // The offer does not depend on the learner, so it is read alongside the ownership check and dropped if owned.
+  const [owned, maybeOffer] = await Promise.all([
+    session ? hasAccess(session.userId, slug) : false,
+    forSale ? offerFor("course", slug) : null,
+  ]);
+  const offer = owned ? null : maybeOffer;
   const progress = session ? await listProgress(session.userId, slug) : new Map();
 
   return (
@@ -57,6 +74,9 @@ export async function RealCourse({ slug }: { slug: string }) {
         resources={resources}
         loggedIn={session !== null}
         owned={owned}
+        forSale={forSale}
+        offer={offer}
+        siteKey={siteKey}
         progress={Object.fromEntries(progress)}
       />
     </>

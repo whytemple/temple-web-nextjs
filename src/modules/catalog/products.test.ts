@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { BUNDLES, COURSES } from "./courses";
-import { bundlesForCourse, courseTitles, getProductForSale } from "./products";
+import { bundlesForCourse, sampleCourseTitles, sampleProductForSale } from "./products";
 
 describe("products for sale", () => {
   it("prices a course in paise and has it unlock itself", () => {
     const course = COURSES[0]!;
-    expect(getProductForSale("course", course.slug)).toEqual({
+    expect(sampleProductForSale("course", course.slug)).toEqual({
       kind: "course",
       slug: course.slug,
       title: course.title,
@@ -16,17 +16,17 @@ describe("products for sale", () => {
 
   it("prices a bundle at its fixed price and lists every course it unlocks", () => {
     const bundle = BUNDLES[0]!;
-    const product = getProductForSale("bundle", bundle.slug)!;
+    const product = sampleProductForSale("bundle", bundle.slug)!;
     expect(product.pricePaise).toBe(bundle.price * 100);
     expect(product.courseSlugs).toEqual(bundle.courseSlugs);
     expect(Number.isInteger(product.pricePaise)).toBe(true);
   });
 
   it("returns null for an unknown slug, or a slug of the other kind", () => {
-    expect(getProductForSale("course", "no-such-course")).toBeNull();
-    expect(getProductForSale("bundle", "no-such-bundle")).toBeNull();
-    expect(getProductForSale("bundle", COURSES[0]!.slug)).toBeNull();
-    expect(getProductForSale("course", BUNDLES[0]!.slug)).toBeNull();
+    expect(sampleProductForSale("course", "no-such-course")).toBeNull();
+    expect(sampleProductForSale("bundle", "no-such-bundle")).toBeNull();
+    expect(sampleProductForSale("bundle", COURSES[0]!.slug)).toBeNull();
+    expect(sampleProductForSale("course", BUNDLES[0]!.slug)).toBeNull();
   });
 
   it("finds the bundles that contain a course", () => {
@@ -50,7 +50,7 @@ describe("products for sale", () => {
   });
 
   it("gives course titles by slug, skipping unknown ones", () => {
-    const titles = courseTitles([COURSES[0]!.slug, "no-such-course"]);
+    const titles = sampleCourseTitles([COURSES[0]!.slug, "no-such-course"]);
     expect(titles.get(COURSES[0]!.slug)).toBe(COURSES[0]!.title);
     expect(titles.has("no-such-course")).toBe(false);
   });

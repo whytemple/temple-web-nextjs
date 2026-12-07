@@ -529,6 +529,15 @@ export async function getCourseRow(slug: string): Promise<CourseRow | undefined>
   return row;
 }
 
+/** The titles of these real courses, any state (unknown slugs are left out). */
+export async function courseTitleRows(slugs: readonly string[]): Promise<{ slug: string; title: string }[]> {
+  if (slugs.length === 0) return [];
+  return db
+    .select({ slug: courses.slug, title: courses.title })
+    .from(courses)
+    .where(inArray(courses.slug, [...slugs]));
+}
+
 /** Real courses, newest published first (drafts last, newest created first). */
 export async function listCourseRows(includeDrafts: boolean): Promise<CourseRow[]> {
   return db

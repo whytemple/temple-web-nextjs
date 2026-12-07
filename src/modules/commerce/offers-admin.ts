@@ -8,7 +8,7 @@ import { logger } from "@/lib/logger";
 import { normalizePhone } from "@/lib/phone";
 import { checkPhoneList } from "@/lib/phone-list";
 import type { SessionView } from "@/modules/auth/service";
-import { courseTitles, getProductForSale } from "@/modules/catalog/service";
+import { courseTitles, productTitles } from "@/modules/catalog/service";
 import {
   CODES_PAGE_SIZE,
   OFFERS_PAGE_SIZE,
@@ -72,22 +72,32 @@ function parseRef(ref: string): ProductRef | null {
     : null;
 }
 
-function productsOf(row: offersRepo.OfferRow): OfferView["products"] {
+/** Titles of every product these offers name, keyed "<kind>:<slug>" (sample or real courses, and bundles). */
+function offerTitles(rows: readonly offersRepo.OfferRow[]): Promise<Map<string, string>> {
+  return productTitles(rows.flatMap((r) => (r.productRefs ?? []).flatMap((ref) => parseRef(ref) ?? [])));
+}
+
+function productsOf(row: offersRepo.OfferRow, titles: Map<string, string>): OfferView["products"] {
   if (!row.productRefs) return null;
   return row.productRefs.flatMap((ref) => {
     const p = parseRef(ref);
     if (!p) return [];
-    return [{ ...p, title: getProductForSale(p.kind, p.slug)?.title ?? p.slug }];
+    return [{ ...p, title: titles.get(ref) ?? p.slug }];
   });
 }
 
-function toOfferView(row: offersRepo.OfferRow, counts: offersRepo.CodeCounts | undefined, now: Date): OfferView {
+function toOfferView(
+  row: offersRepo.OfferRow,
+  counts: offersRepo.CodeCounts | undefined,
+  now: Date,
+  titles: Map<string, string>,
+): OfferView {
   const codes = { total: counts?.total ?? 0, used: counts?.used ?? 0, cancelled: counts?.cancelled ?? 0 };
   return {
     id: row.id,
     institutionName: row.institutionName,
     discount: { kind: row.discountKind, value: row.discountValue },
-    products: productsOf(row),
+    products: productsOf(row, titles),
     startsAt: row.startsAt.toISOString(),
     endsAt: row.endsAt.toISOString(),
     paused: row.status === "paused",
@@ -109,8 +119,8 @@ const toCodeView = (prefix: string, row: offersRepo.CodeWithHeld): OfferCodeView
 });
 
 async function viewOf(row: offersRepo.OfferRow, now: Date): Promise<OfferView> {
-  const counts = await offersRepo.codeCountsFor([row.id]);
-  return toOfferView(row, counts.get(row.id), now);
+  const [counts, titles] = await Promise.all([offersRepo.codeCountsFor([row.id]), offerTitles([row])]);
+  return toOfferView(row, counts.get(row.id), now, titles);
 }
 
 // ---- Create and generate -------------------------------------------------------------------------------------------
@@ -140,7 +150,9 @@ export async function createOffer(
 ): Promise<CommerceResult<{ offerId: string }>> {
   if (!isAdmin(session)) return forbidden;
   const now = deps.now();
-  const checked = validateNewOffer(input, now, (p) => getProductForSale(p.kind, p.slug) != null);
+  // Drafts count: an offer may name a course before it is published (checkout still refuses drafts).
+  const known = await productTitles(input.products ?? []);
+  const checked = validateNewOffer(input, now, (p) => known.has(`${p.kind}:${p.slug}`));
   if (!checked.ok) return { ok: false, code: "invalid_input", reason: checked.reason };
   const o = checked.offer;
   const offer = await transaction(async (tx) => {
@@ -325,11 +337,14 @@ export async function findOfferCodesByPhone(
   const now = deps.now();
   const [key] = deps.phoneKeys([e164]);
   const found = await offersRepo.codesByKey(key!, holdSince(now));
-  const counts = await offersRepo.codeCountsFor([...new Set(found.map((f) => f.offer.id))]);
+  const [counts, titles] = await Promise.all([
+    offersRepo.codeCountsFor([...new Set(found.map((f) => f.offer.id))]),
+    offerTitles(found.map((f) => f.offer)),
+  ]);
   return {
     ok: true,
     matches: found.map((f) => ({
-      offer: toOfferView(f.offer, counts.get(f.offer.id), now),
+      offer: toOfferView(f.offer, counts.get(f.offer.id), now, titles),
       code: toCodeView(f.offer.codePrefix, f.code),
     })),
   };
@@ -350,17 +365,20 @@ export async function listOffers(
     canonical ? offersRepo.findCodeForAdmin(canonical, holdSince(now)) : Promise.resolve(undefined),
     offersRepo.listOffers(filters.q, OFFERS_PAGE_SIZE, (filters.page - 1) * OFFERS_PAGE_SIZE),
   ]);
-  const counts = await offersRepo.codeCountsFor([...rows.map((r) => r.id), ...(match ? [match.offer.id] : [])]);
+  const [counts, titles] = await Promise.all([
+    offersRepo.codeCountsFor([...rows.map((r) => r.id), ...(match ? [match.offer.id] : [])]),
+    offerTitles([...rows, ...(match ? [match.offer] : [])]),
+  ]);
   return {
     ok: true,
     view: {
-      offers: rows.map((r) => toOfferView(r, counts.get(r.id), now)),
+      offers: rows.map((r) => toOfferView(r, counts.get(r.id), now, titles)),
       total,
       page: filters.page,
       pageCount: pageCount(total, OFFERS_PAGE_SIZE),
       codeMatch: match
         ? {
-            offer: toOfferView(match.offer, counts.get(match.offer.id), now),
+            offer: toOfferView(match.offer, counts.get(match.offer.id), now, titles),
             code: toCodeView(match.offer.codePrefix, match.code),
           }
         : null,
@@ -387,7 +405,7 @@ export async function getOfferDetails(
     offersRepo.listCodes(offerId, filters.state, since, CODES_PAGE_SIZE, (filters.page - 1) * CODES_PAGE_SIZE),
     offersRepo.batchSummaries(offerId),
   ]);
-  const titles = courseTitles(usage.byCourse.map((c) => c.slug));
+  const titles = await courseTitles(usage.byCourse.map((c) => c.slug));
   return {
     ok: true,
     view: {

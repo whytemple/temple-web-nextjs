@@ -1,6 +1,6 @@
 # Spec: Payments (commerce module, Razorpay)
 
-- **Status:** implemented (2026-12-03) for sample courses and bundles. Open: real database courses still show "Payments coming soon" (price from `courses.price` at order time is the next step).
+- **Status:** implemented (2026-12-03) for sample courses and bundles. Real (database) courses: being built (2026-12-07), see [Real courses](#real-courses-added-2026-12-07).
 - **Owner:** Tanvi
 - **Related decisions:** D17, D50, D55, D83, D84, D86, D92, **D99** (this spec's choices), D100, **D101** (login and buyer details inside the checkout), **D102** (the shorter checkout: one screen, OTP, Razorpay), **D105** (institution offers: single-use codes and the ₹0 free enrolment, in [institution-offers.md](institution-offers.md)), **D106** (coupons usable once per person)
 
@@ -27,6 +27,37 @@ A verified learner (logged in before, or inside the checkout popup) buys a cours
 - Refunds started from our app (`payments.refund` stays unused), partial-refund access rules, subscriptions, EMI settings, international cards.
 - Paid video playback checks: the video spec uses `commerce.hasAccess()` from here.
 - Real prices, bundles and coupon values: these are client inputs (open-questions). Sample bundles are marked as sample content.
+
+## Real courses (added 2026-12-07)
+Real courses are rows in the `courses` table (D98). They are sold the same way as sample courses: same checkout, coupons, institution offers, orders and entitlements. Only the catalog lookup and the course page change. Closes the "Real (database) courses cannot be bought yet" row in open-questions.
+
+**What can be sold** (`modules/catalog`, async, public through `service.ts`):
+- `getProductForSale(kind, slug, { includeDrafts? })` checks the sample catalog first (static, no database), then the `courses` table. A real course is for sale only while **published**, at **`courses.price`** (whole rupees → paise). `list_price` is never charged (D100).
+- **Refused** (returns null, so checkout answers `not_found`): an unknown slug, a draft or unpublished course, and a course priced **₹0** (the gateway minimum is ₹1, and a free course is not a Phase 1 product).
+- `includeDrafts: true` is for the admin only: a coupon or institution offer may be set up for a course before it is published. Checkout never passes it.
+- `courseTitles(slugs)` and `productTitles(refs)` (async) give titles for both kinds, drafts included, for the checkout's item list and the admin screens.
+- The pure sample lookup stays in `products.ts` as `sampleProductForSale` / `sampleCourseTitles`, so its unit tests need no database.
+- Real courses are not in bundles (bundles stay sample content, D86).
+
+**What does not change:** the order snapshots the title, price and `course_slugs` at Pay time, and `markPaid` grants from that snapshot. A payment that lands after the course was unpublished, or after its price changed, still grants what was paid for. Access stays keyed by `course_slug`, so lessons uploaded or published after a purchase unlock for that buyer with no extra step.
+
+**UI:**
+- **Course page** (`real-course.tsx`, `real-course-experience.tsx`): "Unlock full course" opens the same `LazyCheckoutModal` (header on desktop, sticky bottom bar on phones). The offer bar's "Get it for ₹X with code Y" shows under the price, as on sample courses (`offerFor`). An admin looking at a draft sees a disabled button: it is not for sale yet.
+- **Player** (locked lesson, logged in) and **Up next** (locked next lesson, logged in): "Buy to unlock" opens the checkout. A visitor who is not logged in still gets the "Log in" panel, as today.
+- After paying, the checkout's `router.refresh()` reloads ownership, and the player fetches the lesson's link on its own.
+- **Course card:** a real course the learner owns shows "Enrolled" and "Open course" instead of the price. Its lesson progress is on the server, so the card shows no progress bar.
+- **My Learning:** owned real courses are listed under "Enrolled courses", before the sample ones.
+- **Admin coupons and offers:** the product pickers list real courses (drafts marked "(draft)"), then the sample courses and bundles.
+
+**Edge cases:**
+- A slug is never both a sample and a real course: `createCourse` refuses sample slugs. The lookup checks samples first.
+- The admin changes the price while a learner is on the order screen: Pay re-reads the price on the server, and the order stores the new one.
+- An unpublished course the learner already owns: the page says "not available right now" (D98), and it stays in My Learning.
+
+**Tests:**
+- Integration (`commerce/real-course-sale.int.test.ts`): preview and buy a published real course at `courses.price`; a draft, an unpublished and a ₹0 course are `not_found`; a coupon limited to a draft course can be created, and it works once the course is published; a payment confirmed after an unpublish still grants; the order stores the price at Pay time.
+- Unit: `products.test.ts` on the renamed sample functions.
+- E2E (`learner-lesson-details.spec.ts`): a logged-in learner on a paid lesson taps "Buy to unlock", pays with the fake gateway, and the lesson plays.
 
 ## Files and interfaces
 

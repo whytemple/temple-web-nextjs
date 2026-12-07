@@ -5,14 +5,14 @@ import { ArrowLeft } from "lucide-react";
 import { CouponsTabs } from "@/components/admin/coupons-tabs";
 import { OfferForm } from "@/components/admin/offer-form";
 import { requireAdmin } from "@/modules/auth/service";
-import { PRODUCT_OPTIONS } from "../../products";
+import { listProductOptions } from "@/modules/catalog/service";
 
 export const metadata: Metadata = { title: "New institution offer" };
 
 // The session is request-time work, so the guard sits inside Suspense (Cache Components). The layout checks too.
 async function NewOffer() {
   await requireAdmin("/admin/coupons/offers/new");
-  return <OfferForm products={PRODUCT_OPTIONS} />;
+  return <OfferForm products={await listProductOptions()} />;
 }
 
 export default function NewOfferPage() {
