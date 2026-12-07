@@ -227,6 +227,9 @@ Same boundary exception as the leads table: it imports `authUser` only for the f
 - The fake adapter is refused in production (`pickAdapter`).
 
 ## Edge cases
+- **Refund tail (accepted, D96):** a refund ends access at once, but a signed video link issued before it plays for up to 2 hours (`PLAYBACK_URL_SEC`), and a resource link for its own short life. No code: it is on the launch checklist ([open-questions.md](../open-questions.md)).
+- **Samples are not sold where real money can move (2026-12-07):** `startCheckout`, `previewCheckout` and `enrolFree` answer `not_found` for a sample course or bundle when `NODE_ENV` is `production` AND the payments provider is not `fake` (`commerce/sample-gate.ts`). Local dev, tests and the deployed dev site (fake provider) can still buy them. The learner pages hide the Buy buttons of samples through `samplesForSale()` (`components/learn/sales-context.tsx`); the server check is the real gate. Real courses are never affected.
+- **Revoking bought access:** the admin's Revoke on a purchase says it does not refund (`components/admin/revoke-copy.ts`). Refunds are done in Razorpay.
 - **Tab closed after paying:** the webhook grants access; My Learning shows the course on the next visit.
 - **Webhook before browser confirm, or the reverse, or both at once:** the guarded `update … where status in (created, failed)` lets exactly one through, so one set of entitlements and one receipt job.
 - **Duplicate webhook delivery:** the `payment_events` conflict makes it a no-op, and we still return 200.

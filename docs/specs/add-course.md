@@ -23,7 +23,7 @@ An admin can create a real course, fill in its basic details, add lessons, and p
 | `tagline` | required, 10 to 160: the short text on course cards |
 | `category` | one of the 8 existing categories |
 | `level` | Beginner or Intermediate |
-| `price`, `list_price` | whole rupees, 0 to 100,000; `list_price` >= `price` (list price is the struck-through price) |
+| `price` | whole rupees, 0 to 100,000. A course needs a price of at least ₹1 to be published, and a live course cannot be edited to ₹0 (D100, video-payment-closeout T1). `list_price` is **unused since D100**: the column stays (NOT NULL, a committed migration is never edited), the repo writes it as a copy of `price`, nothing reads it, and there is no list price field or struck-out price |
 | `instructor_name` | required, 2 to 60 (no instructors table yet, D86 later); initials are computed |
 | `riasec_types` | optional list of Holland letters (R I A S E C), strongest first, max 3; empty means "never suggested by the chat" |
 | `cover_key` | optional: storage key of the cover image |
@@ -35,7 +35,7 @@ An admin can create a real course, fill in its basic details, add lessons, and p
 - Ratings, reviews and learner counts are not shown for real courses (Phase 1 excludes them).
 
 ### 2. Create, edit, publish
-- **Add course** (button on `/admin/courses`) opens a dialog: title, slug (suggested from the title, editable until Create), tagline, category, level, price, list price, instructor name. Creates a **draft**; the admin lands on the course's admin page to add lessons.
+- **Add course** (button on `/admin/courses`) opens a dialog: title, slug (suggested from the title, editable until Create), tagline, category, level, price, instructor name. Creates a **draft**; the admin lands on the course's admin page to add lessons.
 - **Edit details** dialog on the course admin page: everything above except the slug (shown read-only with a one-line reason). Edits are visible to learners at once (same as lessons, D97).
 - **Publish gate:** a course can be published only with at least one **published lesson** (code `no_lessons`). Everything else is already required at creation.
 - **Unpublish** returns it to draft: hidden from the catalog and from learner pages at once. **Buyers keep their entitlement** and, if they open the link, see "This course is not available right now" (not a 404 that looks like a lost purchase); My Learning still lists it dimmed. Nothing is deleted.

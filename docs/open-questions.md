@@ -13,6 +13,7 @@ Update the status and date as items close. When an item closes, record the outco
 | Repo `Kunj-Prakash-Sharma/cdl-prototype` is **public**: recommend making it private before production code lands (no branch protection; team follows branch + PR + green CI) | Kunj | Before real code is pushed | open |
 | How code reaches AWS: CI only checks and builds the image, there is no deploy step. CI runs on PRs into `dev` and pushes to `dev` only; add `main` when there is a release flow | Lead architect | Before first deploy | open |
 | AWS account owner and credits (client's account, or ours with a later handover) | Lead + client | Day 1 | open |
+| Refund tail: after a refund a signed video link already issued still plays for up to 2 hours (D96), a resource link for its short life. Accepted, no code. Say so in the launch notes | Team | Before launch | accepted 2026-12-07 |
 | Database upgrade trigger (single zone → second zone) | CTO / tech lead | Before launch | open |
 | ~~Video quality ladder and default quality~~ | Developers | End of week 1 | **closed 2026-11-19** (D95): client supplies fixed 720p MP4, no ladder |
 | Confirm the vendors and AWS products we assumed but the docs never named: Sentry (error tracking), ECR (image registry), Secrets Manager, CloudWatch, GitHub Actions. See `architecture/integrations.md` | Lead architect | Week 1 | open |
