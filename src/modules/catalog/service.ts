@@ -10,7 +10,7 @@ export type { CourseSuggestion, RiasecType } from "./suggestions";
 // (static, products.ts) and published real courses (the `courses` table, sale.ts).
 export { bundlesForCourse, listBundles } from "./products";
 export type { Bundle, ProductForSale, ProductKind } from "./products";
-export { courseTitles, getProductForSale, listProductOptions, productTitles } from "./sale";
+export { courseTitles, getProductForSale, isSampleProduct, listProductOptions, productTitles } from "./sale";
 export type { ProductOption } from "./sale";
 
 // Video lessons (docs/specs/video.md). Admin functions assume the caller already ran requireAdmin().
@@ -56,7 +56,8 @@ export {
   unpublishCourse,
   updateCourse,
 } from "./course-admin";
-export { getPlayback, listProgress, saveProgress } from "./playback";
+export { courseLearning, getPlayback, lastTouchedLesson, listProgress, saveProgress } from "./playback";
+export type { CourseLearning } from "./playback";
 export {
   completeResourceUpload,
   deleteResource,

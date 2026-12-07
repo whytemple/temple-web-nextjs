@@ -22,7 +22,13 @@ import {
   type BuyerContact,
   type SessionView,
 } from "@/modules/auth/service";
-import { courseTitles, getProductForSale, productTitles, type ProductForSale } from "@/modules/catalog/service";
+import {
+  courseTitles,
+  getProductForSale,
+  isSampleProduct,
+  productTitles,
+  type ProductForSale,
+} from "@/modules/catalog/service";
 import { ORDERS_PAGE_SIZE, orderPageCount, orderSearchTerms, type OrderFilters } from "./admin-orders";
 import { normalizeCode, validateNewCoupon, type CouponRule, type NewCouponInput } from "./coupons";
 import { RECEIPT_JOB } from "./jobs";
@@ -39,6 +45,7 @@ import {
 import * as offersAdmin from "./offers-admin";
 import * as offersRepo from "./offers-repo";
 import { isPriced, priceOrder } from "./pricing";
+import { samplesSellable } from "./sample-gate";
 import * as repo from "./repo";
 import type {
   AdminOrdersView,
@@ -104,6 +111,8 @@ export type CommerceDeps = {
   payments: PaymentsProvider;
   /** The provider name stored on orders and webhook events. */
   provider: string;
+  /** The build environment (NODE_ENV). With `provider` it decides whether sample courses can be sold (T3a). */
+  nodeEnv: string;
   enqueue: (job: string, payload: object, options?: { singletonKey?: string }) => Promise<void>;
   track: typeof analytics.track;
   now: () => Date;
@@ -118,11 +127,18 @@ const defaults = (): CommerceDeps => ({
   learnerPhoneKey,
   payments: defaultPayments,
   provider: env.PAYMENTS_PROVIDER,
+  nodeEnv: env.NODE_ENV,
   enqueue: (job, payload, options) => queue.enqueue(job, payload, options),
   track: (sessionId, event, props) => analytics.track(sessionId, event, props),
   now: () => new Date(),
 });
 const withDefaults = (deps?: Partial<CommerceDeps>): CommerceDeps => ({ ...defaults(), ...deps });
+
+/** Whether sample courses and bundles may be bought in this environment (T3a). Pages use it to hide their Buy buttons. */
+export function samplesForSale(deps?: Partial<Pick<CommerceDeps, "nodeEnv" | "provider">>): boolean {
+  const d = { nodeEnv: env.NODE_ENV, provider: env.PAYMENTS_PROVIDER, ...deps };
+  return samplesSellable(d.nodeEnv, d.provider);
+}
 
 /** Pseudonymous analytics id for a user: a hash, never the raw id. */
 const analyticsId = (userId: string) => createHash("sha256").update(`commerce:${userId}`).digest("hex").slice(0, 32);
@@ -264,8 +280,12 @@ async function priceFor(
   input: CheckoutInput,
   now: Date,
   userId: string | null,
-  d: Pick<CommerceDeps, "learnerPhoneKey">,
+  d: Pick<CommerceDeps, "learnerPhoneKey" | "nodeEnv" | "provider">,
 ): Promise<CommerceResult<Priced>> {
+  // T3a: a sample course or bundle is not for sale where real money can move. Same answer as an unknown product.
+  if (isSampleProduct(input.kind, input.slug) && !samplesSellable(d.nodeEnv, d.provider)) {
+    return { ok: false, code: "not_found" };
+  }
   const product = await getProductForSale(input.kind, input.slug);
   if (!product) return { ok: false, code: "not_found" };
   const pricedProduct = { kind: product.kind, slug: product.slug, pricePaise: product.pricePaise };

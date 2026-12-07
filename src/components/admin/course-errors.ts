@@ -19,6 +19,7 @@ export const COURSE_ERROR_TEXT: Partial<Record<CatalogErrorCode, string>> = {
   not_found: "This course no longer exists. Refresh the page.",
   slug_taken: "That web address is already used by another course. Pick a different one.",
   no_lessons: "Publish at least one lesson first. A course needs one published lesson before learners can see it.",
+  no_price: "Set a price first. A live course needs a price of at least ₹1.",
   unavailable: "Something went wrong on our side. Try again in a moment.",
 };
 
@@ -36,7 +37,6 @@ const FIELD_NAME: Record<CourseDetailsField, string> = {
   category: "a category",
   level: "a level",
   price: "a price",
-  listPrice: "a list price",
   instructorName: "the instructor's name",
   riasecTypes: "interest types",
 };
@@ -53,11 +53,7 @@ export function courseFieldText(field: CourseDetailsField, code: CourseFieldErro
       return field === "riasecTypes"
         ? `Pick at most ${MAX_RIASEC_TYPES} interest types.`
         : `Keep it to ${limits?.max ?? 100} characters or fewer.`;
-    case "list_below_price":
-      return "The list price cannot be lower than the price.";
     case "invalid":
-      return field === "price" || field === "listPrice"
-        ? "Enter a whole number of rupees (0 or more)."
-        : "Pick one of the choices.";
+      return field === "price" ? "Enter a whole number of rupees (0 or more)." : "Pick one of the choices.";
   }
 }

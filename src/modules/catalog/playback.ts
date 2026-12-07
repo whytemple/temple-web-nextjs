@@ -7,6 +7,7 @@ import { hasAccess } from "@/modules/commerce/service";
 import { trackVideo } from "./events";
 import { anonPlaybackLimiter, PLAYBACK_URL_SEC, progressLimiter, userPlaybackLimiter } from "./limits";
 import * as repo from "./repo";
+import { resumeLessonId } from "./resume-rules";
 import { clampPosition, decideAccess, isCompleted, resumePosition } from "./rules";
 import * as s from "./schemas";
 import type { AccessFailCode, CatalogResult, PlaybackResult, ProgressView } from "./types";
@@ -99,6 +100,38 @@ export async function saveProgress(input: {
     }
   }
   return { ok: true };
+}
+
+/**
+ * Where an owner resumes a course: the last-touched lesson, or the next unfinished one after a finished one (T4b,
+ * `resume-rules.ts`). Only lessons the learner may see count. Null when the course has no published lesson.
+ */
+export async function lastTouchedLesson(userId: string, courseSlug: string): Promise<string | null> {
+  return (await courseLearning(userId, courseSlug)).resumeLessonId;
+}
+
+/** One learner's place in one course, for My Learning: lessons they may see, how many are finished, where to continue. */
+export type CourseLearning = { total: number; done: number; resumeLessonId: string | null };
+
+export async function courseLearning(userId: string, courseSlug: string): Promise<CourseLearning> {
+  const [lessonRows, rows] = await Promise.all([
+    repo.listLessonRows(courseSlug, false),
+    repo.listProgressForCourse(userId, courseSlug),
+  ]);
+  const ids = lessonRows.map((l) => l.id);
+  const visible = new Set(ids);
+  return {
+    total: ids.length,
+    done: rows.filter((r) => r.completedAt !== null && visible.has(r.lessonId)).length,
+    resumeLessonId: resumeLessonId(
+      ids,
+      rows.map((r) => ({
+        lessonId: r.lessonId,
+        completed: r.completedAt !== null,
+        updatedAtMs: r.updatedAt.getTime(),
+      })),
+    ),
+  };
 }
 
 /** A learner's saved positions for one course, by lesson id. */

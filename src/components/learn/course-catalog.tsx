@@ -11,6 +11,7 @@ import { BundleCard } from "./bundle-card";
 import type { CheckoutProduct } from "./checkout-modal";
 import { LazyCheckoutModal } from "./lazy-checkout-modal";
 import { CourseCard } from "./course-card";
+import { useSamplesForSale } from "./sales-context";
 
 /**
  * `all` arrives from the server already in catalog order (published real courses first, then the samples).
@@ -27,6 +28,7 @@ export function CourseCatalog({
   siteKey: string;
 }) {
   const [checkout, setCheckout] = useState<CheckoutProduct | null>(null);
+  const samplesOn = useSamplesForSale();
   const [category, setCategory] = useState<CourseCategory | "All">("All");
   const [query, setQuery] = useState("");
 
@@ -142,21 +144,26 @@ export function CourseCatalog({
             </div>
           )}
 
-          {/* Fixed bundles (D86). SAMPLE bundles and prices until the client gives the real ones. */}
-          <section aria-labelledby="bundles-heading" className="mt-16">
-            <p className="text-[13px] font-bold tracking-[1.4px] text-brand-600 uppercase">Bundles</p>
-            <h2
-              id="bundles-heading"
-              className="mt-2 mb-5.5 font-display text-[clamp(26px,3vw,36px)] leading-[1.1] font-normal tracking-[-1px] text-ink"
-            >
-              Learn more, <span className="text-brand-600">pay less.</span>
-            </h2>
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(270px,1fr))] gap-4.5">
-              {BUNDLES.map((b) => (
-                <BundleCard key={b.slug} bundle={b} onBuy={() => setCheckout({ kind: "bundle", slug: b.slug })} />
-              ))}
-            </div>
-          </section>
+          {/* Bundles are sample content: not shown where samples cannot be bought (T3a). */}
+          {samplesOn && (
+            <>
+              {/* Fixed bundles (D86). SAMPLE bundles and prices until the client gives the real ones. */}
+              <section aria-labelledby="bundles-heading" className="mt-16">
+                <p className="text-[13px] font-bold tracking-[1.4px] text-brand-600 uppercase">Bundles</p>
+                <h2
+                  id="bundles-heading"
+                  className="mt-2 mb-5.5 font-display text-[clamp(26px,3vw,36px)] leading-[1.1] font-normal tracking-[-1px] text-ink"
+                >
+                  Learn more, <span className="text-brand-600">pay less.</span>
+                </h2>
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(270px,1fr))] gap-4.5">
+                  {BUNDLES.map((b) => (
+                    <BundleCard key={b.slug} bundle={b} onBuy={() => setCheckout({ kind: "bundle", slug: b.slug })} />
+                  ))}
+                </div>
+              </section>
+            </>
+          )}
 
           {/* Phase 2 teaser */}
           <div className="mt-16 grid gap-4 md:grid-cols-2">

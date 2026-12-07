@@ -3,6 +3,7 @@
 import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { courseContent, courses, lessonProgress, lessonResources, lessons, videos } from "./schema";
+import { checkPublishable, leavesCourseWithoutLiveLesson } from "./course-rules";
 import { assignPositions, isSameLessonSet, reorder } from "./rules";
 import { thumbnailKey } from "./thumbnail-rules";
 
@@ -158,13 +159,53 @@ export async function publishLesson(
   return "ok";
 }
 
-export async function unpublishLesson(lessonId: string): Promise<boolean> {
-  const updated = await db
-    .update(lessons)
-    .set({ publishedAt: null, updatedAt: new Date() })
-    .where(and(eq(lessons.id, lessonId), isNull(lessons.deletedAt)))
-    .returning({ id: lessons.id });
-  return updated.length > 0;
+export type LessonRemovalRefusal = "not_found" | "last_published_lesson";
+
+/**
+ * Under the course lock (the same one publishing a course takes): refuses when taking this lesson out of the live set
+ * would leave a published course empty. Returns the lesson, or the reason. Must run inside the transaction, after the lock.
+ */
+async function lockedLessonForRemoval(
+  tx: Tx,
+  lessonId: string,
+  courseSlug: string,
+): Promise<{ lesson: LessonRow } | { refused: LessonRemovalRefusal }> {
+  await lockCourse(tx, courseSlug);
+  const [lesson] = await tx.select().from(lessons).where(eq(lessons.id, lessonId));
+  if (!lesson || lesson.deletedAt !== null || lesson.courseSlug !== courseSlug) return { refused: "not_found" };
+  const [course] = await tx.select({ state: courses.state }).from(courses).where(eq(courses.slug, courseSlug));
+  if (course) {
+    const [live] = await tx
+      .select({ count: sql<number>`count(*)::int` })
+      .from(lessons)
+      .where(and(eq(lessons.courseSlug, courseSlug), isNull(lessons.deletedAt), isNotNull(lessons.publishedAt)));
+    if (leavesCourseWithoutLiveLesson(course.state, live?.count ?? 0, lesson.publishedAt !== null)) {
+      return { refused: "last_published_lesson" };
+    }
+  }
+  return { lesson };
+}
+
+/** The slug is read first only to know which course to lock; the lesson is read again under the lock. */
+async function withLockedLesson<T>(
+  lessonId: string,
+  run: (tx: Tx, lesson: LessonRow) => Promise<T>,
+): Promise<T | { refused: LessonRemovalRefusal }> {
+  const first = await getLesson(lessonId);
+  if (!first) return { refused: "not_found" };
+  return db.transaction(async (tx) => {
+    const locked = await lockedLessonForRemoval(tx, lessonId, first.courseSlug);
+    if ("refused" in locked) return locked;
+    return run(tx, locked.lesson);
+  });
+}
+
+export async function unpublishLesson(lessonId: string): Promise<"ok" | LessonRemovalRefusal> {
+  const outcome = await withLockedLesson(lessonId, async (tx, lesson) => {
+    await tx.update(lessons).set({ publishedAt: null, updatedAt: new Date() }).where(eq(lessons.id, lesson.id));
+    return "ok" as const;
+  });
+  return typeof outcome === "string" ? outcome : outcome.refused;
 }
 
 export async function insertVideo(row: typeof videos.$inferInsert): Promise<void> {
@@ -300,6 +341,7 @@ export async function listProgressForCourse(userId: string, courseSlug: string) 
       lessonId: lessonProgress.lessonId,
       positionSec: lessonProgress.positionSec,
       completedAt: lessonProgress.completedAt,
+      updatedAt: lessonProgress.updatedAt,
     })
     .from(lessonProgress)
     .innerJoin(lessons, eq(lessons.id, lessonProgress.lessonId))
@@ -321,7 +363,7 @@ export async function upsertPosition(userId: string, lessonId: string, positionS
 export async function markCompletedOnce(userId: string, lessonId: string, now: Date): Promise<boolean> {
   const updated = await db
     .update(lessonProgress)
-    .set({ completedAt: now })
+    .set({ completedAt: now, updatedAt: now }) // completing counts as touching it (resume opens the last-touched lesson)
     .where(
       and(eq(lessonProgress.userId, userId), eq(lessonProgress.lessonId, lessonId), isNull(lessonProgress.completedAt)),
     )
@@ -330,13 +372,15 @@ export async function markCompletedOnce(userId: string, lessonId: string, now: D
 }
 
 /** Moves a visible lesson to Trash. Returns the removal time (the day-30 job is tied to it), or null if there is nothing to remove. */
-export async function softDeleteLesson(lessonId: string, now: Date): Promise<Date | null> {
-  const updated = await db
-    .update(lessons)
-    .set({ deletedAt: now, updatedAt: now })
-    .where(and(eq(lessons.id, lessonId), isNull(lessons.deletedAt)))
-    .returning({ deletedAt: lessons.deletedAt });
-  return updated[0]?.deletedAt ?? null;
+export async function softDeleteLesson(
+  lessonId: string,
+  now: Date,
+): Promise<{ ok: true; deletedAt: Date } | { ok: false; reason: LessonRemovalRefusal }> {
+  const outcome = await withLockedLesson(lessonId, async (tx, lesson) => {
+    await tx.update(lessons).set({ deletedAt: now, updatedAt: now }).where(eq(lessons.id, lesson.id));
+    return { ok: true, deletedAt: now } as const;
+  });
+  return "refused" in outcome ? { ok: false, reason: outcome.refused } : outcome;
 }
 
 /** Brings a lesson back from Trash, to the position it had, exactly as it was. False if it was not in Trash. */
@@ -521,7 +565,7 @@ export async function upsertCourseContent(
 export type CourseRow = typeof courses.$inferSelect;
 export type CourseDetailsFields = Pick<
   typeof courses.$inferInsert,
-  "title" | "tagline" | "category" | "level" | "price" | "listPrice" | "instructorName" | "riasecTypes"
+  "title" | "tagline" | "category" | "level" | "price" | "instructorName" | "riasecTypes"
 >;
 
 export async function getCourseRow(slug: string): Promise<CourseRow | undefined> {
@@ -551,40 +595,54 @@ export async function listCourseRows(includeDrafts: boolean): Promise<CourseRow[
 export async function insertCourseRow(slug: string, fields: CourseDetailsFields, now: Date): Promise<boolean> {
   const inserted = await db
     .insert(courses)
-    .values({ slug, ...fields, state: "draft", createdAt: now, updatedAt: now })
+    .values({ slug, ...fields, listPrice: fields.price, state: "draft", createdAt: now, updatedAt: now })
     .onConflictDoNothing()
     .returning({ slug: courses.slug });
   return inserted.length > 0;
 }
 
 /** Edits the details of a course. The slug is the key and never changes. False when there is no such course. */
-export async function updateCourseRow(slug: string, fields: CourseDetailsFields, now: Date): Promise<boolean> {
-  const updated = await db
-    .update(courses)
-    .set({ ...fields, updatedAt: now })
-    .where(eq(courses.slug, slug))
-    .returning({ slug: courses.slug });
-  return updated.length > 0;
-}
-
-export type PublishOutcome = "ok" | "not_found" | "no_lessons";
-
-/**
- * Publishes a course (idempotent), only if it has a published lesson that is not in Trash. The check and the change
- * happen under the course lock, the same one lesson writes take, so a lesson cannot be removed in between.
- */
-export async function publishCourseRow(slug: string, now: Date): Promise<PublishOutcome> {
+export async function updateCourseRow(
+  slug: string,
+  fields: CourseDetailsFields,
+  now: Date,
+): Promise<"ok" | "not_found" | "no_price"> {
   return db.transaction(async (tx) => {
     await lockCourse(tx, slug);
     const [course] = await tx.select({ state: courses.state }).from(courses).where(eq(courses.slug, slug));
     if (!course) return "not_found";
+    // A live course keeps a price: dropping it to 0 would leave a course learners can see but nobody can buy.
+    if (course.state === "published" && fields.price < 1) return "no_price";
+    await tx
+      .update(courses)
+      .set({ ...fields, listPrice: fields.price, updatedAt: now })
+      .where(eq(courses.slug, slug));
+    return "ok";
+  });
+}
+
+export type PublishOutcome = "ok" | "not_found" | "no_lessons" | "no_price";
+
+/**
+ * Publishes a course (idempotent), only if it has a price (1 rupee or more) and a published lesson that is not in
+ * Trash. The check and the change happen under the course lock, the same one lesson writes take, so a lesson cannot be
+ * removed in between.
+ */
+export async function publishCourseRow(slug: string, now: Date): Promise<PublishOutcome> {
+  return db.transaction(async (tx) => {
+    await lockCourse(tx, slug);
+    const [course] = await tx
+      .select({ state: courses.state, price: courses.price })
+      .from(courses)
+      .where(eq(courses.slug, slug));
+    if (!course) return "not_found";
     if (course.state === "published") return "ok";
-    const [visible] = await tx
-      .select({ id: lessons.id })
+    const [live] = await tx
+      .select({ count: sql<number>`count(*)::int` })
       .from(lessons)
-      .where(and(eq(lessons.courseSlug, slug), isNull(lessons.deletedAt), isNotNull(lessons.publishedAt)))
-      .limit(1);
-    if (!visible) return "no_lessons";
+      .where(and(eq(lessons.courseSlug, slug), isNull(lessons.deletedAt), isNotNull(lessons.publishedAt)));
+    const check = checkPublishable(course.price, live?.count ?? 0);
+    if (check !== "ok") return check;
     await tx
       .update(courses)
       .set({ state: "published", publishedAt: now, updatedAt: now })

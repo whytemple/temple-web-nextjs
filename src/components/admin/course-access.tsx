@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { grantCourseAccessAction, revokeCourseAccessAction } from "@/modules/commerce/actions";
 import { ConfirmDialog } from "./confirm-dialog";
+import { revokeCopy } from "./revoke-copy";
 
 /** One active course access, ready to show (the server already looked up the title and formatted the date). */
 export type AccessItem = { courseSlug: string; title: string; source: "manual" | "purchase"; grantedOn: string };
@@ -179,15 +180,27 @@ export function CourseAccess({
       <ConfirmDialog
         open={revoking !== null}
         onClose={() => setRevoking(null)}
-        title="Revoke course access?"
-        confirmLabel="Revoke access"
+        title={revoking ? revokeCopy(revoking).title : "Revoke course access?"}
+        confirmLabel={revoking ? revokeCopy(revoking).confirmLabel : "Revoke access"}
         danger
         onConfirm={() => (revoking ? revoke(revoking) : Promise.resolve(null))}
       >
         {revoking && (
-          <p>
-            {userLabel} will not be able to open &quot;{revoking.title}&quot; any more. You can give access again later.
-          </p>
+          <div className="flex flex-col gap-3">
+            {revokeCopy(revoking).warning && (
+              <p
+                role="note"
+                data-testid="revoke-paid-warning"
+                className="rounded-2xl border border-danger/40 bg-danger/5 px-3 py-2 font-medium text-danger"
+              >
+                {revokeCopy(revoking).warning}
+              </p>
+            )}
+            <p>
+              {userLabel} will not be able to open &quot;{revoking.title}&quot; any more. You can give access again
+              later.
+            </p>
+          </div>
         )}
       </ConfirmDialog>
     </>

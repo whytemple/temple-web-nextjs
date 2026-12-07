@@ -89,7 +89,6 @@ const courseDetailsShape = {
   category: z.string().max(50),
   level: z.string().max(20),
   price: z.number(),
-  listPrice: z.number(),
   instructorName: z.string().max(500),
   riasecTypes: z.array(z.string().max(5)).max(10).optional(),
 };

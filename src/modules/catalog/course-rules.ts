@@ -67,7 +67,6 @@ export type CourseDetailsInput = {
   category: unknown;
   level: unknown;
   price: unknown;
-  listPrice: unknown;
   instructorName: unknown;
   riasecTypes?: unknown;
 };
@@ -78,13 +77,12 @@ export type CourseDetails = {
   category: CourseCategory;
   level: CourseLevel;
   price: number;
-  listPrice: number;
   instructorName: string;
   riasecTypes: RiasecType[];
 };
 
 export type CourseDetailsField = keyof CourseDetails;
-export type CourseFieldError = "required" | "too_short" | "too_long" | "invalid" | "list_below_price";
+export type CourseFieldError = "required" | "too_short" | "too_long" | "invalid";
 export type CourseDetailsResult =
   { ok: true; details: CourseDetails } | { ok: false; errors: Partial<Record<CourseDetailsField, CourseFieldError>> };
 
@@ -120,8 +118,6 @@ export function validateCourseDetails(input: CourseDetailsInput): CourseDetailsR
   if (!level) errors.level = "invalid";
 
   if (!isPrice(input.price)) errors.price = "invalid";
-  if (!isPrice(input.listPrice)) errors.listPrice = "invalid";
-  else if (isPrice(input.price) && input.listPrice < input.price) errors.listPrice = "list_below_price";
 
   let riasecTypes: RiasecType[] = [];
   if (input.riasecTypes !== undefined) {
@@ -143,9 +139,30 @@ export function validateCourseDetails(input: CourseDetailsInput): CourseDetailsR
       category: category!,
       level: level!,
       price: input.price as number,
-      listPrice: input.listPrice as number,
       instructorName: (instructor as { value: string }).value,
       riasecTypes,
     },
   };
+}
+
+export type PublishCheck = "ok" | "no_price" | "no_lessons";
+
+/** Whether a course may go live: a price of at least 1 rupee and at least one published, non-trashed lesson. */
+export function checkPublishable(price: number, publishedLessons: number): PublishCheck {
+  if (!Number.isInteger(price) || price < 1) return "no_price";
+  if (publishedLessons < 1) return "no_lessons";
+  return "ok";
+}
+
+/**
+ * True when taking `lesson` out of the live set (unpublish, trash) would leave a PUBLISHED course with no live lesson.
+ * `publishedLessons` counts published, non-trashed lessons of the course right now, including `lesson` itself.
+ * A draft course has no such rule, and a lesson that is not live changes nothing.
+ */
+export function leavesCourseWithoutLiveLesson(
+  courseState: "draft" | "published",
+  publishedLessons: number,
+  lessonIsLive: boolean,
+): boolean {
+  return courseState === "published" && lessonIsLive && publishedLessons <= 1;
 }

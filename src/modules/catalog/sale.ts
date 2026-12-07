@@ -24,6 +24,11 @@ export async function getProductForSale(
   return { kind, slug, title: row.title, pricePaise: toPaise(row.price), courseSlugs: [slug] };
 }
 
+/** True for a sample course or bundle (static demo content). Real courses are database rows and never samples. */
+export function isSampleProduct(kind: ProductKind, slug: string): boolean {
+  return sampleProductForSale(kind, slug) !== null;
+}
+
 /** Course titles by slug, sample or real (any state); unknown slugs are left out. */
 export async function courseTitles(slugs: readonly string[]): Promise<Map<string, string>> {
   const titles = sampleCourseTitles(slugs);

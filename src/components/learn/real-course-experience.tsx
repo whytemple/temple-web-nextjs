@@ -23,7 +23,6 @@ export type RealCourseInfo = {
   level: string;
   hours: number;
   price: number;
-  listPrice: number;
 };
 
 type Props = {
@@ -40,6 +39,8 @@ type Props = {
   /** The bot-check site key for the checkout's OTP step (public, not a secret). */
   siteKey: string;
   progress: Record<string, ProgressView>;
+  /** Where an owner resumes (the last-touched lesson, T4b). Null: no ticket or no progress, so the first lesson. */
+  resumeLessonId: string | null;
 };
 
 /**
@@ -59,6 +60,7 @@ export function RealCourseExperience({
   offer,
   siteKey,
   progress,
+  resumeLessonId,
 }: Props) {
   const [buying, setBuying] = useState(false);
   const startBuying = useCallback(() => setBuying(true), []);
@@ -70,17 +72,23 @@ export function RealCourseExperience({
           .map(([id]) => id),
       ),
   );
-  // Opens on the first lesson not finished yet (an owner resumes there); everyone else starts at lesson 1.
+  // Opens on the lesson the learner touched last (`resumeLessonId`, decided on the server); everyone else starts at lesson 1.
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // True only when the "Up next" countdown (or Play now) moved us here: the new lesson then starts by itself.
   const [autoPlay, setAutoPlay] = useState(false);
   const go = useCallback((id: string, auto = false) => {
     setAutoPlay(auto);
     setSelectedId(id);
+    // Keep the chosen lesson in the address (a reload or a shared link opens it). REPLACE, never push: one history entry
+    // per click would make Back step through lessons instead of leaving the course.
+    const url = new URL(window.location.href);
+    url.searchParams.set("lesson", id);
+    window.history.replaceState(window.history.state, "", url);
   }, []);
   // Coming back from the login page: the link carries ?lesson=<id>, so the same lesson opens again (until another is picked).
   const wantedId = useSearchParams().get("lesson");
-  const resume = (owned && lessons.find((l) => !completed.has(l.id))) || lessons[0];
+  // An id in the address that is not one of the lessons this viewer may see (unknown, removed, unpublished) is ignored.
+  const resume = (owned && resumeLessonId ? lessons.find((l) => l.id === resumeLessonId) : undefined) ?? lessons[0];
   const lesson = lessons.find((l) => l.id === (selectedId ?? wantedId)) ?? resume;
   const index = lesson ? lessons.indexOf(lesson) : -1;
   const firstPreview = lessons.find((l) => l.isPreview) ?? lessons[0];
@@ -157,7 +165,6 @@ export function RealCourseExperience({
                 <span className="font-display text-[32px] leading-none font-medium tracking-[-0.5px] text-ink">
                   {formatPrice(course.price)}
                 </span>
-                <span className="text-[15px] text-muted line-through">{formatPrice(course.listPrice)}</span>
                 {buy}
               </div>
               {offer && <OfferHint offer={offer} />}
@@ -296,7 +303,6 @@ export function RealCourseExperience({
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white px-4.5 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] md:hidden">
           <div className="flex items-center justify-between gap-3">
             <span className="flex flex-col leading-tight">
-              <span className="text-[13px] text-muted line-through">{formatPrice(course.listPrice)}</span>
               <span className="font-display text-[22px] font-medium text-ink">{formatPrice(course.price)}</span>
             </span>
             {buy}

@@ -29,7 +29,6 @@ const fromRow = (
   hours: roundHours(seconds),
   lessonCount,
   price: row.price,
-  listPrice: row.listPrice,
   instructorName: row.instructorName,
   riasecTypes: row.riasecTypes as CourseSummary["riasecTypes"],
   skills: courseSkillsFromLessons(lessonSkills),
@@ -104,11 +103,11 @@ export async function updateCourse(input: unknown): Promise<CourseFormResult> {
   const { slug, ...rest } = parsed.data;
   const checked = validateCourseDetails(rest);
   if (!checked.ok) return { ok: false, code: "invalid_input", fields: checked.errors };
-  const updated = await repo.updateCourseRow(slug, checked.details, new Date());
-  return updated ? { ok: true } : { ok: false, code: "not_found" };
+  const outcome = await repo.updateCourseRow(slug, checked.details, new Date());
+  return outcome === "ok" ? { ok: true } : { ok: false, code: outcome };
 }
 
-/** Publishes a real course: needs at least one published lesson (`no_lessons`). Publishing twice is fine. */
+/** Publishes a real course: needs a price of at least 1 rupee (`no_price`) and at least one published lesson (`no_lessons`). Publishing twice is fine. */
 export async function publishCourse(input: unknown): Promise<CatalogResult> {
   const parsed = s.courseSlugInput.safeParse(input);
   if (!parsed.success) return { ok: false, code: "invalid_input" };

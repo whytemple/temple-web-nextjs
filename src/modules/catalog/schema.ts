@@ -156,7 +156,7 @@ export const courses = pgTable("courses", {
   category: text("category").notNull(), // one of CATEGORIES (checked by the service)
   level: text("level").notNull(), // Beginner or Intermediate (checked by the service)
   price: integer("price").notNull(), // whole rupees
-  listPrice: integer("list_price").notNull(), // the struck-through price, never below `price`
+  listPrice: integer("list_price").notNull(), // UNUSED since D100 (one price). Still NOT NULL, so the repo writes it as a copy of `price`; nothing reads it.
   instructorName: text("instructor_name").notNull(), // a person's name (PII), shown publicly on the course by design
   riasecTypes: text("riasec_types")
     .array()

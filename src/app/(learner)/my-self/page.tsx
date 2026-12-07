@@ -4,7 +4,7 @@ import { MyLearning } from "@/components/learn/my-learning";
 import { MyReportCard } from "@/components/report/my-report-card";
 import { env } from "@/lib/env";
 import { requireUser } from "@/modules/auth/service";
-import { getCourseSummary, type CourseSummary } from "@/modules/catalog/service";
+import { courseLearning, getCourseSummary, type CourseLearning, type CourseSummary } from "@/modules/catalog/service";
 import { ownedCourseSlugs } from "@/modules/commerce/service";
 
 export const metadata: Metadata = {
@@ -27,7 +27,19 @@ async function MyLearningWithCourses() {
   // Owned real courses (database rows) as plain summaries; a sample slug answers with kind "sample" and is left out.
   const summaries = await Promise.all(ownedSlugs.map((slug) => getCourseSummary(slug)));
   const realCourses = summaries.filter((c): c is CourseSummary => c?.kind === "real");
-  return <MyLearning ownedSlugs={ownedSlugs} realCourses={realCourses} report={report} siteKey={SITE_KEY} />;
+  // Progress and "continue here" per owned real course. Per request, never cached: the cover links expire in an hour.
+  const learning: Record<string, CourseLearning> = Object.fromEntries(
+    await Promise.all(realCourses.map(async (c) => [c.slug, await courseLearning(session.userId, c.slug)] as const)),
+  );
+  return (
+    <MyLearning
+      ownedSlugs={ownedSlugs}
+      realCourses={realCourses}
+      learning={learning}
+      report={report}
+      siteKey={SITE_KEY}
+    />
+  );
 }
 
 // The fallback has no report card: putting `report` in both the fallback and the content rendered (and queried) the

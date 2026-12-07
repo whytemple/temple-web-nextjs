@@ -14,6 +14,8 @@ export type CatalogErrorCode =
   | "incomplete" // publish needs a description and at least one skill
   | "slug_taken" // a course with this slug already exists (real or sample)
   | "no_lessons" // a course can be published only with at least one published lesson
+  | "no_price" // a live course needs a price of at least 1 rupee
+  | "last_published_lesson" // would leave a published course with no published lesson
   | "too_many_resources" // a lesson holds at most 10 resource files
   | "file_type_not_allowed" // not one of the allowed resource types, or the declared type does not match
   | "file_too_large" // over the resource size limit
@@ -134,7 +136,6 @@ export type CourseSummary = {
   /** Published lessons (a sample course: its demo lessons). */
   lessonCount: number;
   price: number;
-  listPrice: number;
   instructorName: string;
   riasecTypes: RiasecType[];
   /** For catalog search: a sample course's own skills, or a real course's computed skills (published lessons, max 12). */

@@ -172,7 +172,8 @@ export async function setPublished(input: unknown): Promise<CatalogResult> {
   if (!parsed.success) return { ok: false, code: "invalid_input" };
   const { lessonId, published } = parsed.data;
   if (!published) {
-    return (await repo.unpublishLesson(lessonId)) ? { ok: true } : { ok: false, code: "not_found" };
+    const outcome = await repo.unpublishLesson(lessonId);
+    return outcome === "ok" ? { ok: true } : { ok: false, code: outcome };
   }
   const outcome = await repo.publishLesson(lessonId, new Date());
   return outcome === "ok" ? { ok: true } : { ok: false, code: outcome };
@@ -191,8 +192,9 @@ export async function removeLesson(input: unknown, actorId?: string): Promise<Ca
   if (!parsed.success) return { ok: false, code: "invalid_input" };
   const { lessonId } = parsed.data;
   const courseSlug = (await repo.getLesson(lessonId))?.courseSlug;
-  const deletedAt = await repo.softDeleteLesson(lessonId, new Date());
-  if (!deletedAt) return { ok: false, code: "not_found" };
+  const removed = await repo.softDeleteLesson(lessonId, new Date());
+  if (!removed.ok) return { ok: false, code: removed.reason };
+  const { deletedAt } = removed;
   await recordAudit(actorId, "lesson_removed", { courseSlug, lessonId });
   try {
     await queue.enqueue(

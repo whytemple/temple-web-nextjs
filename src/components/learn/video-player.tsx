@@ -18,6 +18,7 @@ import {
 import type { Course, Lesson } from "@/modules/catalog/courses";
 import { Button } from "@/components/ui/button";
 import { cn, formatClock, formatPrice } from "@/lib/format";
+import { DEMO_NOT_FOR_SALE } from "./sales-context";
 
 /** Simulated seconds of video per real second at 1× (sample videos, D67) — keeps demos snappy. */
 const SIM_RATE = 24;
@@ -38,7 +39,8 @@ type Props = {
   hasNext: boolean;
   onComplete: () => void;
   onNext: () => void;
-  onUnlock: () => void;
+  /** Absent on a demo course that cannot be bought here (T3a): no Unlock button then. */
+  onUnlock?: () => void;
   onPreview: () => void;
 };
 
@@ -283,9 +285,13 @@ export function VideoPlayer({
             This lesson unlocks with the full course. The free preview lessons are open to everyone.
           </p>
           <div className="mt-1 flex flex-wrap justify-center gap-2.5 sm:mt-2.5 sm:gap-3">
-            <Button size="sm" variant="sun" onClick={onUnlock} className="sm:min-h-12 sm:px-5.5 sm:text-base">
-              Unlock for {formatPrice(course.price)}
-            </Button>
+            {onUnlock ? (
+              <Button size="sm" variant="sun" onClick={onUnlock} className="sm:min-h-12 sm:px-5.5 sm:text-base">
+                Unlock for {formatPrice(course.price)}
+              </Button>
+            ) : (
+              <span className="text-sm font-semibold text-white/85">{DEMO_NOT_FOR_SALE}</span>
+            )}
             <button
               type="button"
               onClick={onPreview}

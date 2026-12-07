@@ -7,6 +7,7 @@ import {
   getCourseSummary,
   listCourseResourcesForLearners,
   listLessons,
+  lastTouchedLesson,
   listProgress,
 } from "@/modules/catalog/service";
 import { hasAccess, offerFor } from "@/modules/commerce/service";
@@ -54,7 +55,9 @@ export async function RealCourse({
     forSale ? offerFor("course", slug) : null,
   ]);
   const offer = owned ? null : maybeOffer;
-  const progress = session ? await listProgress(session.userId, slug) : new Map();
+  const [progress, resumeLessonId] = session
+    ? await Promise.all([listProgress(session.userId, slug), owned ? lastTouchedLesson(session.userId, slug) : null])
+    : [new Map(), null];
 
   return (
     <>
@@ -67,7 +70,6 @@ export async function RealCourse({
           level: course.level,
           hours: course.hours,
           price: course.price,
-          listPrice: course.listPrice,
         }}
         content={content}
         lessons={lessons}
@@ -78,6 +80,7 @@ export async function RealCourse({
         offer={offer}
         siteKey={siteKey}
         progress={Object.fromEntries(progress)}
+        resumeLessonId={resumeLessonId}
       />
     </>
   );

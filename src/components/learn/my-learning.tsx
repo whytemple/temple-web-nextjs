@@ -6,6 +6,7 @@ import { ProgressBar } from "@/components/ui/misc";
 import { allLessons, COURSES, getCourse, type Course } from "@/modules/catalog/courses";
 import { sampleSummary } from "@/modules/catalog/course-summary";
 import type { CourseSummary } from "@/modules/catalog/types";
+import type { CourseLearning } from "@/modules/catalog/service";
 import { useAppState } from "@/lib/store";
 import { CourseCard } from "./course-card";
 
@@ -21,12 +22,15 @@ const MORE_LIMIT = 4;
 export function MyLearning({
   ownedSlugs,
   realCourses = [],
+  learning = {},
   report,
   siteKey,
 }: {
   ownedSlugs: string[] | null;
   /** The learner's owned real courses (any state: an unpublished one they bought is still theirs, D98). */
   realCourses?: CourseSummary[];
+  /** Where the learner is in each owned real course (done of total, lesson to continue at), by slug. */
+  learning?: Record<string, CourseLearning>;
   report?: ReactNode;
   /** Bot-check site key for the checkout's OTP step (D101), used by the course cards' Buy now. Public, not a secret. */
   siteKey: string;
@@ -36,6 +40,10 @@ export function MyLearning({
   const owned = ownedSlugs ?? [];
   const courses = owned.map(getCourse).filter((c): c is Course => !!c);
   const enrolled = [...realCourses, ...courses.map(sampleSummary)];
+  const learningFor = (slug: string) => {
+    const l = learning[slug];
+    return l ? { done: l.done, total: l.total, resumeLessonId: l.resumeLessonId } : undefined;
+  };
   const more = COURSES.filter((c) => !owned.includes(c.slug)).slice(0, MORE_LIMIT);
 
   // "Continue learning": the first course that is started but not finished.
@@ -105,7 +113,7 @@ export function MyLearning({
           ) : (
             <div className="grid gap-4.5 sm:grid-cols-[repeat(auto-fill,minmax(270px,1fr))]">
               {enrolled.map((c) => (
-                <CourseCard key={c.slug} course={c} owned siteKey={siteKey} />
+                <CourseCard key={c.slug} course={c} owned siteKey={siteKey} learning={learningFor(c.slug)} />
               ))}
             </div>
           )}

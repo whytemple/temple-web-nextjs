@@ -33,7 +33,7 @@ type Errors = Partial<Record<CourseDetailsField | "slug", string>>;
 const field =
   "min-h-11 w-full min-w-0 rounded-2xl border-[1.5px] border-line-strong bg-white px-4 py-2.5 text-base text-ink outline-none focus:border-brand-600 aria-[invalid=true]:border-danger";
 
-const ORDER = ["title", "slug", "tagline", "category", "level", "price", "listPrice", "instructorName"] as const;
+const ORDER = ["title", "slug", "tagline", "category", "level", "price", "instructorName"] as const;
 
 export function CourseDialog({
   open,
@@ -66,7 +66,6 @@ function CourseForm({ course, onClose }: { course?: CourseSummary; onClose: () =
   const [category, setCategory] = useState<string>(course?.category ?? "");
   const [level, setLevel] = useState<string>(course?.level ?? "");
   const [price, setPrice] = useState(course ? String(course.price) : "");
-  const [listPrice, setListPrice] = useState(course ? String(course.listPrice) : "");
   const [instructorName, setInstructorName] = useState(course?.instructorName ?? "");
   const [types, setTypes] = useState<RiasecType[]>(course?.riasecTypes ?? []);
   const [submitted, setSubmitted] = useState(false);
@@ -85,7 +84,6 @@ function CourseForm({ course, onClose }: { course?: CourseSummary; onClose: () =
       category,
       level,
       price: toNumber(price),
-      listPrice: toNumber(listPrice),
       instructorName,
       riasecTypes: types,
     });
@@ -128,7 +126,6 @@ function CourseForm({ course, onClose }: { course?: CourseSummary; onClose: () =
         category,
         level,
         price: toNumber(price),
-        listPrice: toNumber(listPrice),
         instructorName,
         riasecTypes: types,
       };
@@ -294,20 +291,6 @@ function CourseForm({ course, onClose }: { course?: CourseSummary; onClose: () =
             aria-describedby={describedBy("price")}
             className={field}
           />
-        </Field>
-        <Field label="List price (₹)" name="listPrice" id={id} error={shown.listPrice}>
-          <input
-            id={id("listPrice")}
-            inputMode="numeric"
-            value={listPrice}
-            onChange={(e) => setListPrice(e.target.value)}
-            aria-invalid={invalid("listPrice")}
-            aria-describedby={`${id("listPrice")}-hint${shown.listPrice ? ` ${id("listPrice")}-error` : ""}`}
-            className={field}
-          />
-          <p id={`${id("listPrice")}-hint`} className="text-xs text-muted">
-            The struck-through price. Use the same number as the price for no offer.
-          </p>
         </Field>
       </div>
 

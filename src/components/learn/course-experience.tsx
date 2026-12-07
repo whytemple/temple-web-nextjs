@@ -24,6 +24,7 @@ import type { Offer } from "@/modules/commerce/types";
 import { BundleCard } from "./bundle-card";
 import { LazyCheckoutModal } from "./lazy-checkout-modal";
 import { OfferHint } from "./offer-hint";
+import { DEMO_NOT_FOR_SALE, useSamplesForSale } from "./sales-context";
 import { VideoPlayer } from "./video-player";
 
 const RESOURCE_ICON: Record<ResourceType, LucideIcon> = {
@@ -96,10 +97,13 @@ export function CourseExperience({
     actions.completeLesson(slug, lesson.id);
   }, [owned, slug, lesson.id]);
 
-  const unlockButton = (
+  const samplesOn = useSamplesForSale();
+  const unlockButton = samplesOn ? (
     <Button onClick={() => setCheckout({ kind: "course", slug })} className="shrink-0">
       Unlock full course
     </Button>
+  ) : (
+    <span className="shrink-0 text-sm font-semibold text-muted">{DEMO_NOT_FOR_SALE}</span>
   );
 
   return (
@@ -163,7 +167,7 @@ export function CourseExperience({
                 hasNext={index < lessons.length - 1}
                 onComplete={onComplete}
                 onNext={() => select(lessons[index + 1].id)}
-                onUnlock={() => setCheckout({ kind: "course", slug })}
+                onUnlock={samplesOn ? () => setCheckout({ kind: "course", slug }) : undefined}
                 onPreview={() => select(firstPreview.id)}
               />
             </div>
@@ -406,7 +410,7 @@ export function CourseExperience({
                 })}
               </div>
             </div>
-            {hydrated && !owned && bundles.length > 0 && (
+            {hydrated && !owned && samplesOn && bundles.length > 0 && (
               <section aria-labelledby="bundle-heading" className="mt-5 flex flex-col gap-3">
                 <h2 id="bundle-heading" className="px-1 font-display text-[22px] font-normal text-ink">
                   Save with the <span className="text-brand-600">bundle</span>
