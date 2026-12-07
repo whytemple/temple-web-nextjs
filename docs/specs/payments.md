@@ -45,7 +45,7 @@ Real courses are rows in the `courses` table (D98). They are sold the same way a
 - **Course page** (`real-course.tsx`, `real-course-experience.tsx`): "Unlock full course" opens the same `LazyCheckoutModal` (header on desktop, sticky bottom bar on phones). The offer bar's "Get it for ₹X with code Y" shows under the price, as on sample courses (`offerFor`). An admin looking at a draft sees a disabled button: it is not for sale yet.
 - **Player** (locked lesson, logged in) and **Up next** (locked next lesson, logged in): "Buy to unlock" opens the checkout. A visitor who is not logged in still gets the "Log in" panel, as today.
 - After paying, the checkout's `router.refresh()` reloads ownership, and the player fetches the lesson's link on its own.
-- **Course card:** a real course the learner owns shows "Enrolled" and "Open course" instead of the price. Its lesson progress is on the server, so the card shows no progress bar.
+- **Course card:** "Buy now" opens the checkout in place, as on a sample course, while the real course is for sale (published, ₹1 or more); otherwise "View course". A real course the learner owns shows "Enrolled" and "Open course" instead of the price. Its lesson progress is on the server, so the card shows no progress bar.
 - **My Learning:** owned real courses are listed under "Enrolled courses", before the sample ones.
 - **Admin coupons and offers:** the product pickers list real courses (drafts marked "(draft)"), then the sample courses and bundles.
 

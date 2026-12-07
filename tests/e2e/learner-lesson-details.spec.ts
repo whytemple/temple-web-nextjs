@@ -403,6 +403,23 @@ test.describe("a database course on the public pages", () => {
     await expect(page.getByRole("heading", { name: "E2E Draft Course" })).toHaveCount(0);
   });
 
+  test("a published database course's card has Buy now, which opens the checkout in place", async ({ page }) => {
+    await page.goto("/learn");
+    const card = page.locator("article:visible").filter({ hasText: "E2E Live Course" });
+    await expect(card.getByText("View course")).toHaveCount(0);
+    // A click before hydration does nothing, and the checkout's code loads on demand: click only while it is not open.
+    const dialog = page.getByRole("dialog");
+    await expect(async () => {
+      if (!(await dialog.isVisible())) {
+        await card.getByRole("button", { name: "Buy E2E Live Course" }).click({ timeout: 2000 });
+      }
+      await expect(dialog).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 20_000 });
+    await expect(page.getByTestId("checkout-total")).toHaveText("₹499", { timeout: 15_000 }); // seedRealCourse's price
+    await expect(dialog).toContainText("E2E Live Course");
+    await expect(page).toHaveURL(/\/learn$/);
+  });
+
   test("a learner who bought a course that is now unpublished sees 'not available right now', not a lost page", async ({
     page,
   }) => {

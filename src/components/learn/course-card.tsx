@@ -36,13 +36,14 @@ const categoryIcon: Record<CourseCategory, LucideIcon> = {
 };
 
 /**
- * A course card. The whole card opens the course page; on a SAMPLE course "Buy now" opens the checkout (order step) right
- * here instead. The card is an `article` with a stretched link on the title (a button may not sit inside a link), and
- * the Buy now button sits above that link.
+ * A course card. The whole card opens the course page; "Buy now" opens the checkout (order step) right here instead.
+ * The card is an `article` with a stretched link on the title (a button may not sit inside a link), and the Buy now
+ * button sits above that link.
  *
- * A REAL course (database row) shows "View course": it is bought on its own page, next to its free previews
- * (docs/specs/payments.md, "Real courses"). Owned, it shows "Enrolled" and "Open course" but no progress bar: a real
- * course's progress is on the server, read on its own page, never from the browser demo store.
+ * A REAL course (database row) has Buy now too while it is for sale: published and priced at ₹1 or more
+ * (docs/specs/payments.md, "Real courses"; the checkout checks again). Otherwise it shows "View course". Owned, it shows
+ * "Enrolled" and "Open course" but no progress bar: a real course's progress is on the server, read on its own page,
+ * never from the browser demo store.
  */
 export function CourseCard({
   course,
@@ -64,6 +65,7 @@ export function CourseCard({
   const slug = course.slug;
   const real = course.kind === "real";
   const isOwned = owned;
+  const forSale = !real || (course.state === "published" && course.price >= 1);
   const total = course.lessonCount;
   const done = progress[slug]?.length ?? 0;
   const Icon = getCourse(slug)?.icon ?? categoryIcon[course.category];
@@ -165,7 +167,7 @@ export function CourseCard({
                 <span className="mr-auto font-display text-[22px] leading-tight font-medium text-ink">
                   {formatPrice(course.price)}
                 </span>
-                {real ? (
+                {!forSale ? (
                   <span className="inline-flex min-h-11 items-center rounded-full border-[1.5px] border-brand-600 bg-brand-600 px-4 text-sm font-bold text-white transition-colors group-hover:border-brand-800 group-hover:bg-brand-800">
                     View course
                   </span>
@@ -185,7 +187,7 @@ export function CourseCard({
         </div>
       </article>
       {/* Outside the article: the modal is position: fixed, and the card's hover transform and overflow would clip it. */}
-      {!real && !owned && (
+      {forSale && !owned && (
         <LazyCheckoutModal
           product={buying ? { kind: "course", slug } : null}
           onClose={() => setBuying(false)}
