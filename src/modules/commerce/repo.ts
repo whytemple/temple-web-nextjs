@@ -111,36 +111,16 @@ export async function countOpenCouponOrders(tx: Tx, couponId: string, exceptUser
 }
 
 /**
- * D106: has this learner used this coupon (a paid or refunded order with it), or do they hold it on another product (an
- * unpaid order of any age, which the gateway could still be paid)? Their own unpaid order on this product is fine.
+ * D106, D110: has this learner used this coupon, that is, do they have a paid or refunded order with it? An unpaid order
+ * (created or failed, on any product) never counts: a failed or abandoned payment leaves the code usable.
  */
-export async function learnerUsedCoupon(
-  couponId: string,
-  userId: string,
-  product: { kind: OrderRow["productKind"]; slug: string },
-  tx: Executor = db,
-): Promise<boolean> {
-  const sameProduct = and(eq(orders.productKind, product.kind), eq(orders.productSlug, product.slug));
+export async function learnerUsedCoupon(couponId: string, userId: string, tx: Executor = db): Promise<boolean> {
   const [row] = await tx
     .select({ id: orders.id })
     .from(orders)
-    .where(
-      and(
-        eq(orders.couponId, couponId),
-        eq(orders.userId, userId),
-        or(
-          inArray(orders.status, ["paid", "refunded"]),
-          and(inArray(orders.status, ["created", "failed"]), sql`not (${sameProduct})`),
-        ),
-      ),
-    )
+    .where(and(eq(orders.couponId, couponId), eq(orders.userId, userId), inArray(orders.status, ["paid", "refunded"])))
     .limit(1);
   return row != null;
-}
-
-/** Serialises one learner's checkouts with one coupon until the transaction ends (taken before the coupon row lock). */
-export async function lockCouponForLearner(tx: Tx, couponId: string, userId: string): Promise<void> {
-  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`coupon:${couponId}:${userId}`}, 0))`);
 }
 
 export async function setProviderRef(id: string, providerRef: string, now: Date): Promise<void> {

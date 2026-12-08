@@ -299,11 +299,10 @@ async function priceFor(
   const discount = await findCode(input.couponCode);
   if (!discount) return { ok: false, code: "coupon_invalid" };
   if (discount.type === "coupon") {
-    // D106: a once-per-person coupon needs to know the learner (a logged-out preview cannot; Pay checks again).
+    // D106, D110: a once-per-person coupon needs to know the learner (a logged-out preview cannot; Pay checks again).
+    // Only a paid or refunded order uses it up: a failed or abandoned payment leaves it usable, on any product.
     const learnerUsedIt =
-      discount.coupon.oncePerLearner && userId
-        ? await repo.learnerUsedCoupon(discount.coupon.id, userId, product)
-        : false;
+      discount.coupon.oncePerLearner && userId ? await repo.learnerUsedCoupon(discount.coupon.id, userId) : false;
     const price = priceOrder(pricedProduct, toRule(discount.coupon), now, learnerUsedIt);
     if (!isPriced(price)) return { ok: false, code: price.code };
     return { ok: true, product, price, discount, learnerKey: null };
@@ -332,16 +331,15 @@ function orderCodeFields(discount: CodeDiscount | null) {
 /**
  * The offer bar's coupon on this product (D108): what it costs with it, for "Get it for ₹X with code Y" and the
  * checkout's suggestion. Null unless the bar shows right now (on, its coupon switched on, not ended, not used up), the
- * coupon works on this product and takes something off. With a learner, a once-per-person coupon they already used or
- * hold elsewhere (D106) is not suggested. Only a coupon can be in the bar (an institution code is one student's, D105).
+ * coupon works on this product and takes something off. With a learner, a once-per-person coupon they already paid with
+ * (D106, D110) is not suggested. Only a coupon can be in the bar (an institution code is one student's, D105).
  * Nothing is applied: the learner still taps or types the code at checkout (D84).
  */
 async function barOffer(product: ProductForSale, userId: string | null, now: Date): Promise<Offer | null> {
   const row = await repo.getOfferBarWithCoupon();
   if (!row?.coupon || !offerBarVisible(row.bar, row.coupon, now)) return null;
   const { coupon } = row;
-  const learnerUsedIt =
-    coupon.oncePerLearner && userId ? await repo.learnerUsedCoupon(coupon.id, userId, product) : false;
+  const learnerUsedIt = coupon.oncePerLearner && userId ? await repo.learnerUsedCoupon(coupon.id, userId) : false;
   const price = priceOrder(
     { kind: product.kind, slug: product.slug, pricePaise: product.pricePaise },
     toRule(coupon),
@@ -488,14 +486,9 @@ export async function startCheckout(
   if (!buyer.name.trim() || !buyer.email) return { ok: false, code: "details_required" };
 
   const made = await repo.transaction(async (tx): Promise<{ order: repo.OrderRow } | { error: CommerceErrorCode }> => {
-    // A once-per-person coupon (D106): checked again under a lock per (coupon, learner), so two tabs cannot both get it.
-    // Taken before the coupon row lock below (the same order everywhere: no deadlock).
-    if (discount?.type === "coupon" && discount.coupon.oncePerLearner) {
-      await repo.lockCouponForLearner(tx, discount.coupon.id, userId);
-      if (await repo.learnerUsedCoupon(discount.coupon.id, userId, product, tx)) {
-        return { error: "coupon_already_used" };
-      }
-    }
+    // A once-per-person coupon (D106, D110) was checked in priceFor above. Only a paid order uses it up, and making this
+    // unpaid order does not, so there is nothing to serialise here: two open orders with it may exist, and each one that
+    // is paid is granted (the accepted risk in D110).
     // A coupon with max uses: other learners' recent unpaid orders hold a use, so checkouts started at the same time
     // cannot all get a limited code. The lock makes them count one after another. A held order that is paid after its
     // hold ran out still grants (counted on paid).

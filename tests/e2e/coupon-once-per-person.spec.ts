@@ -45,6 +45,10 @@ test.describe("once-per-person coupons", () => {
     await admin.goto("/admin/coupons");
     const form = admin.getByTestId("coupon-form");
     await form.locator('input[name="code"]').fill(code);
+    // The discount box shares a row with the %/₹ picker: it must keep room for the number (it was once squeezed to its
+    // padding because the picker took the whole row).
+    const valueBox = await form.locator('input[name="value"]').boundingBox();
+    expect(valueBox?.width ?? 0).toBeGreaterThan(100);
     await form.locator('input[name="value"]').fill("20");
     await form.locator('input[name="endsOn"]').fill(new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10));
     await form.getByLabel(/Once per person/).check();

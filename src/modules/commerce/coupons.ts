@@ -36,8 +36,9 @@ export type CouponCheck =
 
 /**
  * Can this coupon be used on this product now? A switched-off coupon looks the same as an unknown one. The end date is
- * exclusive: at `endsAt` the coupon has expired. `learnerUsedIt` (D106): this learner already used it, or holds it on
- * another product; it only matters for a once-per-person coupon, and is false when nobody is logged in yet.
+ * exclusive: at `endsAt` the coupon has expired. `learnerUsedIt` (D106, D110): this learner has a paid or refunded order
+ * with it (a failed or unpaid one does not count); it only matters for a once-per-person coupon, and is false when nobody
+ * is logged in yet.
  */
 export function checkCoupon(coupon: CouponRule, product: ProductRef, now: Date, learnerUsedIt = false): CouponCheck {
   if (!coupon.active) return { ok: false, code: "coupon_invalid" };

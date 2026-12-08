@@ -25,8 +25,11 @@ const GENERIC = "Could not save the coupon. Check the fields and try again.";
 
 export type ProductOption = { value: string; label: string };
 
-const field =
-  "min-h-11 w-full min-w-0 rounded-xl border-[1.5px] border-line bg-paper px-3.5 text-[15px] text-ink outline-none focus:border-brand-600 focus:shadow-focus";
+// The look of a field without its width. `cn` only joins classes (no tailwind-merge), so a field that must not be full
+// width uses this instead of overriding `w-full`: the stylesheet, not the class order, decides which width wins.
+const fieldLook =
+  "min-h-11 min-w-0 rounded-xl border-[1.5px] border-line bg-paper px-3.5 text-[15px] text-ink outline-none focus:border-brand-600 focus:shadow-focus";
+const field = `${fieldLook} w-full`;
 const labelText = "mb-1.5 block text-xs font-bold tracking-wider text-slate-600 uppercase";
 
 /** Today in India time as YYYY-MM-DD, for the date field's minimum. */
@@ -98,7 +101,7 @@ export function CreateCouponForm({ products }: { products: ProductOption[] }) {
             aria-label="Discount type"
             value={kind}
             onChange={(e) => setKind(e.target.value === "fixed" ? "fixed" : "percent")}
-            className={cn(field, "w-auto shrink-0")}
+            className={cn(fieldLook, "shrink-0")}
           >
             <option value="percent">%</option>
             <option value="fixed">₹</option>
@@ -113,7 +116,7 @@ export function CreateCouponForm({ products }: { products: ProductOption[] }) {
             inputMode="numeric"
             aria-label={kind === "percent" ? "Percent off" : "Rupees off"}
             placeholder={kind === "percent" ? "1–90" : "Rupees"}
-            className={field}
+            className={cn(field, "flex-1")}
           />
         </div>
       </fieldset>

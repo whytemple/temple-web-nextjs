@@ -928,29 +928,49 @@ describe("once-per-person coupons (D106)", () => {
     expect(listed).toMatchObject({ oncePerLearner: true, usedCount: 2 });
   });
 
-  it("an unpaid order ties the coupon to its product (any age); paying again for that product still works", async () => {
+  it("a failed payment does not use it up (D110): the learner can try again, on the same or another product", async () => {
+    const coupon = await makeCoupon({ oncePerLearner: true });
+    const asha = await makeUser();
+    const { deps } = makeDeps();
+    const failed = ok(await startCheckout(asha, product(COURSE, coupon.code), deps));
+    await applyPaymentEvent(event({ type: "payment.failed", providerRef: failed.checkout.providerOrderId }), deps);
+    expect((await orderRow(failed.orderId)).status).toBe("failed");
+
+    expect((await previewCheckout(asha, product(COURSE, coupon.code), deps)).ok).toBe(true);
+    expect((await previewCheckout(asha, product(OTHER, coupon.code), deps)).ok).toBe(true);
+    // Paying on the other product works, and only then is the code used up.
+    expect(ok(await buy(asha, product(OTHER, coupon.code), deps).then((r) => r.confirmed)).status).toBe("paid");
+    expect(await previewCheckout(asha, product(COURSE, coupon.code), deps)).toEqual({
+      ok: false,
+      code: "coupon_already_used",
+    });
+    expect(ok(await listCoupons(ADMIN)).coupons.find((c) => c.id === coupon.id)).toMatchObject({ usedCount: 1 });
+  });
+
+  it("an unpaid order (popup closed) does not hold it either, at any age", async () => {
     const coupon = await makeCoupon({ oncePerLearner: true });
     const asha = await makeUser();
     const { deps } = makeDeps();
     ok(await startCheckout(asha, product(COURSE, coupon.code), deps)); // popup closed, unpaid
-    const nextWeek = makeDeps({ now: () => new Date(NOW.getTime() + 7 * 24 * 60 * 60 * 1000) }).deps;
-    expect(await startCheckout(asha, product(OTHER, coupon.code), nextWeek)).toEqual({
-      ok: false,
-      code: "coupon_already_used",
-    });
+    expect((await startCheckout(asha, product(OTHER, coupon.code), deps)).ok).toBe(true);
     expect((await startCheckout(asha, product(COURSE, coupon.code), deps)).ok).toBe(true);
   });
 
-  it("two tabs, two products, one learner, at the same moment: only one order gets the coupon", async () => {
+  it("a refunded order still counts as used", async () => {
     const coupon = await makeCoupon({ oncePerLearner: true });
     const asha = await makeUser();
     const { deps } = makeDeps();
-    const results = await Promise.all([
-      startCheckout(asha, product(COURSE, coupon.code), deps),
-      startCheckout(asha, product(OTHER, coupon.code), deps),
-    ]);
-    expect(results.filter((r) => r.ok)).toHaveLength(1);
-    expect(results.find((r) => !r.ok)).toEqual({ ok: false, code: "coupon_already_used" });
+    const bought = await buy(asha, product(COURSE, coupon.code), deps);
+    const row = await orderRow(bought.started.orderId);
+    await applyPaymentEvent(
+      event({ type: "refund.processed", paymentRef: bought.paymentRef, amountPaise: row.amountPaise }),
+      deps,
+    );
+    expect((await orderRow(row.id)).status).toBe("refunded");
+    expect(await startCheckout(asha, product(OTHER, coupon.code), deps)).toEqual({
+      ok: false,
+      code: "coupon_already_used",
+    });
   });
 
   it("a logged-out preview prices it (nobody known yet); an ordinary coupon still works twice for one learner", async () => {
