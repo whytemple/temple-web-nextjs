@@ -11,11 +11,11 @@ From the owner, 2026-11-30 and 2026-12-01:
 1. The FINAL design is signed off (handoff 18.1).
 2. Order of work: this redesign comes after Add course (done) and before hardening, custom player and wrap-up.
 3. **Reorder: drag AND keep the up/down buttons** (keyboard users).
-4. **Locked lessons show a generic cover on learner pages; only free-preview lessons may show a real thumbnail.** In this step thumbnails are **admin-only**: do not add them to any learner list.
+4. ~~**Locked lessons show a generic cover on learner pages; only free-preview lessons may show a real thumbnail.** In this step thumbnails are **admin-only**: do not add them to any learner list.~~ **Changed 2026-12-08 (D111):** learners see a thumbnail on EVERY lesson of the course list, locked ones included (dimmed, with a lock), like a playlist. See "Follow-up" at the end.
 5. **No manual "Delete now"** for a previous video version (they erase themselves 7 days after replacement).
 6. **Unpublish vs Remove:** Unpublish hides from learners and changes nothing else; Remove = Trash for 30 days. A one-line hint sits under each button (as in the design).
 7. **Video versions are not inline:** the Video card shows the live thumbnail, "Replace video" and "Previous versions (N)", which opens a dialog (design below).
-8. **Thumbnails:** a frame captured in the browser at upload time (the uploader already opens the file to read its length); optional custom image later (not now).
+8. **Thumbnails:** a frame captured in the browser at upload time (the uploader already opens the file to read its length). ~~Optional custom image later (not now).~~ **Built 2026-12-08 (D111):** the admin can choose their own picture per lesson. See "Follow-up" at the end.
 9. Tokens, not hex: the design's colours are the project's tokens (map in section 4). 44px touch targets. Outfit headings, one `text-brand-600` accent word.
 
 ## 1. What exists today (so nothing is rebuilt)
@@ -122,3 +122,18 @@ Learner-facing thumbnails; custom thumbnail upload; bulk actions; duplicating a 
 - **Also done:** custom player controls (step 6 of course-content): see `components/learn/player-controls.tsx`, `player-rules.ts`.
 - **Totals at the end:** lint and types clean; 752 unit; 441 integration; see the Playwright result in handoff section 22. Migrations `0012` (thumbnail key) and `0013` (audit log) must be run on the DEV database (`npm run db:migrate`) together with `0011` if not yet run.
 - **Found by tests while building (so they stay fixed):** a malformed thumbnail field failed the whole upload (now dropped); the grid on a phone grew wider than the screen (fixed with an explicit single column); the controls' fade timer never started when play began after the last activity (fixed: it also starts on `play`).
+
+## Follow-up (2026-12-08, D111): the admin's own lesson thumbnail, and thumbnails for learners
+Status: BUILT, uncommitted, not hand-tested. Supersedes decisions 4 and 8 in section 0.
+
+**What changed**
+- **A lesson can have its own picture.** New column `lessons.custom_thumbnail_key text null` (migration `0019`). The picture belongs to the LESSON, not to a video, so it stays when the video is replaced. The frame captured from the video (`videos.thumbnail_key`) is never touched, so "Use video frame" is a real reset. Shown picture = custom picture, else the live video's frame, else a placeholder.
+- **Upload path** (`catalog/lesson-thumbnail.ts`, same three steps as a cover): `startLessonThumbnailUpload` (checks type and size with `validateThumbnail`, gives a signed link for `lesson-thumbnails/<lessonId>/<uploadId>.<jpg|webp>`), the browser PUT, then `completeLessonThumbnailUpload` (key must be in this lesson's folder, file must exist and be within 300 KB, then the lesson switches over). `resetLessonThumbnail` clears it. A replaced or reset file is erased after 7 days (`FILE_PURGE_DELAY_SEC`); "Delete permanently" erases it with the lesson. A lesson in Trash cannot get a new picture. Audit actions: `thumbnail_changed`, `thumbnail_reset`.
+- **The browser prepares the picture** (`imageToThumbnail` in `thumbnail-capture.ts`): PNG, JPG or WebP of any size is cropped to 16:9 (centred), shrunk to 1280x720, saved as JPEG within 300 KB (quality steps 0.85 to 0.4; transparent PNGs get a white background).
+- **Admin UI:** `thumbnail-control.tsx` in the lesson's Video card: "Change/Replace thumbnail", "Use video frame" (only when a custom picture is set), progress and plain-words errors.
+- **Learners see thumbnails on every lesson** (D111, reverses decision 4). `LessonView.thumbnailUrl` is now filled in learner lists too; the admin-only extras (`hasCustomThumbnail`, version facts, file count, progress count) stay empty for learners. The course page list (`real-course-experience.tsx` + `learn/lesson-row-thumb.tsx`) is a playlist: number or status, 16:9 thumbnail with a duration chip, title and status. A locked lesson's thumbnail is dimmed with a lock. No picture and no frame: a plain tile with a play icon.
+- `LessonView` gains `hasCustomThumbnail: boolean`.
+
+**Known limits:** signed picture links last 1 hour (`THUMBNAIL_LINK_SEC`), so a course page left open longer shows broken pictures until refreshed. A locked paid lesson shows a frame of its own video (owner's choice).
+
+**Tests:** unit (`thumbnail-rules.test.ts`: the lesson key and its folder check); integration (`lesson-thumbnail.int.test.ts`: choose, replace, reset, keeps the picture across a video replace, queues old files for erasing, audit rows, refuses wrong type, size, other lesson's key, a file that never arrived, Trash and permanent delete; `admin-page.int.test.ts` updated: learners now get the picture link); browser (`admin-workbench.spec.ts`: choose, reload, reset; `learner-lesson-details.spec.ts`: every lesson row has a thumbnail, locked ones are marked).
