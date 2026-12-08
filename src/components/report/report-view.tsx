@@ -418,10 +418,11 @@ export function ReportView({ report, children }: { report: LatestReport; childre
             {report.footer}
           </p>
         </div>
-        <div className="flex justify-center print:hidden">
-          <ButtonLink href="/discover" variant="ghost" size="sm">
+        <div className="flex flex-col items-center gap-2 print:hidden">
+          <ButtonLink href="/discover" variant="secondary" data-testid="report-retake">
             Take it again
           </ButtonLink>
+          <p className="text-[13px] text-muted">Want a fresh result? A new quiz makes a new report.</p>
         </div>
       </div>
       <ReportPrint report={report} />
