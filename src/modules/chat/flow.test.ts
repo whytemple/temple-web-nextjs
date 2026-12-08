@@ -6,7 +6,6 @@ import {
   computeNextStep,
   firstUnanswered,
   homeAnswer,
-  homeAnsweredView,
   homeQuestionView,
   isAway,
   isExpired,
@@ -15,6 +14,7 @@ import {
   questionOrder,
   stageOrder,
   stageQuestionIds,
+  transcriptOf,
   type SavedAnswers,
 } from "./flow";
 import { QUESTION_SET_1_0_0, QUESTION_SET_1_1_0, type QuestionSet } from "./question-set";
@@ -73,7 +73,12 @@ describe("progress", () => {
   it("carries each part's wording and the last step's wording from the set", () => {
     const progress = progressOf(set, {}, false);
     for (const stage of progress.stages) {
-      expect({ label: stage.label, title: stage.title, subtitle: stage.subtitle }).toEqual(set.stageCopy[stage.id]);
+      expect({
+        label: stage.label,
+        title: stage.title,
+        subtitle: stage.subtitle,
+        intro: stage.intro,
+      }).toEqual(set.stageCopy[stage.id]);
     }
     expect(progress.finishLabel).toBe(set.finishLabel);
   });
@@ -334,23 +339,54 @@ describe("set 1.1.0: status first, name second, and the Home answer (D87)", () =
     expect(homeQuestionView(QUESTION_SET_1_0_0)).toBeNull();
   });
 
-  it("homeAnsweredView shows the stored option from the given set, with the step that asks it again", () => {
-    const question = next.basics.find((b) => b.id === "b-status")!;
-    const stored = homeAnswer(next, question.options[1]!.id)!;
-    const progress = progressOf(next, { [stored.questionId]: stored.value }, false);
-    const view = homeAnsweredView(next, stored.value, progress)!;
-    expect(view.prompt).toBe(question.prompt);
-    expect(view.label).toBe(question.options[1]!.label);
-    expect(view.acknowledgement).toBe(question.options[1]!.acknowledgement);
-    // The Change step asks that question again, options by position (what submitAnswer takes).
-    expect(view.change).toEqual({
+  it("transcriptOf lists the answered tap questions and the name in order, with the reply, up to the first open one", () => {
+    const status = next.basics.find((b) => b.id === "b-status")!;
+    const home = homeAnswer(next, status.options[1]!.id)!;
+
+    // Only the home question is answered: the name (asked next) is still open, so the thread stops there.
+    const first = transcriptOf(next, { [home.questionId]: home.value }, "", true);
+    expect(first).toHaveLength(1);
+    expect(first[0]).toMatchObject({
+      id: status.id,
       kind: "basics",
-      id: question.id,
-      prompt: question.prompt,
-      options: question.options.map((o, index) => ({ index, label: o.label })),
-      progress,
+      prompt: status.prompt,
+      label: status.options[1]!.label,
+      ack: status.options[1]!.acknowledgement,
     });
-    expect(homeAnsweredView(next, 99, progress)).toBeNull();
-    expect(homeAnsweredView(QUESTION_SET_1_0_0, 0, progress)).toBeNull();
+    // The home question carries the step that asks it again, options by position (what submitAnswer takes).
+    expect(first[0]!.change).toEqual({
+      kind: "basics",
+      id: status.id,
+      prompt: status.prompt,
+      options: status.options.map((o, index) => ({ index, label: o.label })),
+      progress: progressOf(next, { [home.questionId]: home.value }, false),
+    });
+
+    // With a name the name joins the thread, with no reply and no Change.
+    const second = transcriptOf(next, { [home.questionId]: home.value }, "Asha", true);
+    expect(second.map((i) => i.kind)).toEqual(["basics", "name"]);
+    expect(second[1]).toEqual({ id: next.name.id, kind: "name", prompt: next.name.prompt, label: "Asha", ack: "" });
+  });
+
+  it("transcriptOf leaves the name out when it was not asked in this attempt (a retake by a learner who has a name)", () => {
+    const status = next.basics.find((b) => b.id === "b-status")!;
+    const answersSoFar = { [status.id]: 0, ...Object.fromEntries(next.basics.slice(1, 3).map((b) => [b.id, 0])) };
+    const shown = transcriptOf(next, answersSoFar, "Asha", false);
+    expect(shown.some((item) => item.kind === "name")).toBe(false);
+    expect(shown.length).toBeGreaterThan(1); // the questions around the name are still there, in order
+    expect(transcriptOf(next, answersSoFar, "Asha", true).some((item) => item.kind === "name")).toBe(true);
+  });
+
+  it("transcriptOf is empty with nothing answered, skips scored questions, and has no Change on other questions", () => {
+    expect(transcriptOf(next, {}, "", true)).toEqual([]);
+    const everyBasic = Object.fromEntries(next.basics.map((b) => [b.id, 0]));
+    const scored = Object.fromEntries(next.items.map((i) => [i.id, 3]));
+    const full = transcriptOf(next, { ...everyBasic, ...scored }, "Asha", true);
+    expect(full).toHaveLength(next.basics.length + 1);
+    expect(full.filter((item) => item.change).map((item) => item.id)).toEqual([next.homeQuestionId]);
+  });
+
+  it("transcriptOf ignores an answer that is not one of the question's options", () => {
+    expect(transcriptOf(next, { [next.homeQuestionId!]: 99 }, "", true)).toEqual([]);
   });
 });

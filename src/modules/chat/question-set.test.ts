@@ -118,6 +118,8 @@ describe("question set 1.0.0: wording rules (assessment.md section 5)", () => {
       const copy = set.stageCopy[id];
       for (const text of [copy.label, copy.title, copy.subtitle]) expect(text.trim().length, id).toBeGreaterThan(0);
       expect(copy.label.length, id).toBeLessThan(20); // fits the step bar on a phone
+      // Every scored part opens with a line from the guide and a button; the first part (the chat) has neither.
+      if (id !== "basics") for (const text of [copy.intro]) expect(text.trim().length, id).toBeGreaterThan(0);
     }
     expect(set.finishLabel.trim()).not.toBe("");
   });
@@ -126,7 +128,7 @@ describe("question set 1.0.0: wording rules (assessment.md section 5)", () => {
     const forbidden =
       /\b(anxiety|anxious|depress\w*|disorder|diagnos\w*|clinical|neurotic\w*|salary|percentile|best|worst|rank\w*)\b/i;
     const texts = Object.values(set.stageCopy)
-      .flatMap((c) => [c.label, c.title, c.subtitle])
+      .flatMap((c) => [c.label, c.title, c.subtitle, c.intro])
       .concat(set.finishLabel);
     for (const text of texts) expect(text, text).not.toMatch(forbidden);
   });

@@ -82,6 +82,8 @@ export type StageCopy = {
   /** Heading of the part. */
   title: string;
   subtitle: string;
+  /** What the guide says on the short transition screen as this part begins. Empty for the first part. */
+  intro: string;
 };
 
 export type QuestionSet = {
@@ -296,16 +298,19 @@ export const QUESTION_SET_1_0_0: QuestionSet = {
       label: "About you",
       title: "Let's get to know you",
       subtitle: "A few quick questions so your report fits you.",
+      intro: "",
     },
     ocean: {
       label: "Personality",
       title: "Your personality",
       subtitle: "How you tend to think, feel and act. There are no right or wrong answers.",
+      intro: "That's interesting. Let's move on to your personality.",
     },
     riasec: {
       label: "Interests",
       title: "Your interests",
       subtitle: "The kind of work and activities you would enjoy.",
+      intro: "Thanks, that helps. Now let's look at the kind of work you would enjoy.",
     },
   },
   finishLabel: "Your report",

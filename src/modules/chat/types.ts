@@ -49,15 +49,19 @@ export type HomeQuestion = {
 };
 
 /**
- * The Home answer once the quiz has saved it (D87), built from the ATTEMPT's question set (not the current one), so
- * what is shown is what was stored. `change` is the step that asks the question again; the new tap goes through
- * `submitAnswer` like any other basics answer.
+ * One answered tap question (or the name) in the chat thread, in the order it was asked: what the guide asked, what the
+ * learner answered, and the guide's reply. Built from the ATTEMPT's own question set and its saved answers, so a reload
+ * shows the same thread. `change` is set only for the home question (D87): the step that asks it again (the new tap
+ * goes through `submitAnswer` like any other basics answer).
  */
-export type HomeAnswered = {
+export type TranscriptItem = {
+  id: string;
+  kind: "name" | "basics";
   prompt: string;
   label: string;
-  acknowledgement: string;
-  change: Extract<NextStep, { kind: "basics" }>;
+  /** The guide's reply to this answer; empty when there is none (the name). */
+  ack: string;
+  change?: Extract<NextStep, { kind: "basics" }>;
 };
 
 /** Codes are the contract; the UI owns all wording (same idea as auth's error codes). */

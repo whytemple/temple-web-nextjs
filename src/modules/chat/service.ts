@@ -10,7 +10,6 @@ import {
   computeNextStep,
   firstUnanswered,
   homeAnswer,
-  homeAnsweredView,
   homeQuestionView,
   isAway,
   isExpired,
@@ -18,6 +17,7 @@ import {
   questionOrder,
   isReachable,
   stageQuestionIds,
+  transcriptOf,
 } from "./flow";
 import { CURRENT_QUESTION_SET, getQuestionSet, type QuestionSet, type Stage } from "./question-set";
 import { secondsBetween, trackChat } from "./events";
@@ -31,7 +31,7 @@ import { scoreAttempt, scoreOcean, scoreRiasec, type StageProblem } from "./scor
 import { env } from "@/lib/env";
 import { logger } from "@/lib/logger";
 import { validateName } from "./name-check";
-import type { ChatResult, HomeAnswered, HomeQuestion, Learner, NextStep } from "./types";
+import type { ChatResult, HomeQuestion, Learner, NextStep, TranscriptItem } from "./types";
 import { variantFor } from "./variants";
 
 export type { ResultView } from "./result";
@@ -39,7 +39,6 @@ export type { ReportView } from "./report";
 export type {
   ChatErrorCode,
   ChatResult,
-  HomeAnswered,
   HomeQuestion,
   Learner,
   NextStep,
@@ -47,6 +46,7 @@ export type {
   ScaleView,
   StageId,
   StageProgress,
+  TranscriptItem,
 } from "./types";
 export { CHAT_ERROR_CODES } from "./types";
 /** The name check (letters, max 30, abuse and self-harm words). Also used by the checkout's "Your details" (D101). */
@@ -114,7 +114,7 @@ export async function stopCooldownSec(userId: string, now = new Date()): Promise
 /** Resumes the learner's open attempt, or starts one. `resumed` says which. */
 export async function startOrResumeAttempt(
   learner: Learner,
-): Promise<ChatResult<{ attemptId: string; resumed: boolean; next: NextStep; home?: HomeAnswered }>> {
+): Promise<ChatResult<{ attemptId: string; resumed: boolean; next: NextStep; transcript: TranscriptItem[] }>> {
   const waitSec = await stopCooldownSec(learner.userId);
   if (waitSec > 0) return { ok: false, code: "cooldown", retryAfterSec: waitSec };
   let attempt = await findLiveAttempt(learner.userId);
@@ -134,19 +134,13 @@ export async function startOrResumeAttempt(
   if (!resumed) trackChat(attempt.id, "chat_started", {});
   const answers = await repo.listAnswers(attempt.id);
   const next = computeNextStep(set, answers, { attemptId: attempt.id, hasName: hasName(learner) });
-  return { ok: true, attemptId: attempt.id, resumed, next, home: savedHomeAnswer(set, answers, next) };
-}
-
-/**
- * The home question's saved answer, shown as an answered step with a Change link above a tap question, so a returning
- * learner sees the same chat as one who just answered it on Home. Not above the scored questions (a long list of
- * answered steps), and not when the home question is the one being asked.
- */
-function savedHomeAnswer(set: QuestionSet, answers: Record<string, number>, next: NextStep): HomeAnswered | undefined {
-  if (!set.homeQuestionId || (next.kind !== "name" && next.kind !== "basics")) return undefined;
-  if (next.kind === "basics" && next.id === set.homeQuestionId) return undefined;
-  const value = answers[set.homeQuestionId];
-  return value === undefined ? undefined : (homeAnsweredView(set, value, next.progress) ?? undefined);
+  return {
+    ok: true,
+    attemptId: attempt.id,
+    resumed,
+    next,
+    transcript: transcriptOf(set, answers, learner.name, attempt.identityAsked),
+  };
 }
 
 /**
@@ -215,7 +209,7 @@ export async function submitAnswer(
   attemptId: string,
   questionId: string,
   value: number,
-): Promise<ChatResult<{ next: NextStep; acknowledgement: string }>> {
+): Promise<ChatResult<{ next: NextStep; acknowledgement: string; transcript: TranscriptItem[] }>> {
   const loaded = await loadOwned(learner, attemptId);
   if (loaded === null || loaded === "unknown_set") return failed(loaded);
   const { attempt, set } = loaded;
@@ -249,6 +243,7 @@ export async function submitAnswer(
     ok: true,
     next: computeNextStep(set, updated, { attemptId, hasName: hasName(learner) }),
     acknowledgement: acknowledgementFor(set, attemptId, questionId, value),
+    transcript: transcriptOf(set, updated, learner.name, attempt.identityAsked),
   };
 }
 
@@ -272,7 +267,8 @@ export async function applyHomeAnswer(
   optionId: unknown,
 ): Promise<
   ChatResult<
-    { next: NextStep; applied: false; reason: "has_answers" } | { next: NextStep; applied: true; home: HomeAnswered }
+    | { next: NextStep; applied: false; reason: "has_answers" }
+    | { next: NextStep; applied: true; transcript: TranscriptItem[] }
   >
 > {
   const loaded = await loadOwned(learner, attemptId);
@@ -298,10 +294,8 @@ export async function applyHomeAnswer(
   });
   const updated = { [home.questionId]: home.value };
   const next = computeNextStep(set, updated, context);
-  // Shown from this attempt's own set, so the label and the Change step match what was stored.
-  const view = homeAnsweredView(set, home.value, next.progress);
-  if (!view) return { ok: false, code: "unknown" };
-  return { ok: true, applied: true, next, home: view };
+  // Built from this attempt's own set, so the label and the Change step match what was stored.
+  return { ok: true, applied: true, next, transcript: transcriptOf(set, updated, learner.name, attempt.identityAsked) };
 }
 
 /**
@@ -364,7 +358,7 @@ export async function submitName(
   attemptId: string,
   rawName: string,
   saveName: NameSaver,
-): Promise<ChatResult<{ next: NextStep }>> {
+): Promise<ChatResult<{ next: NextStep; transcript: TranscriptItem[] }>> {
   const loaded = await loadOwned(learner, attemptId);
   if (loaded === null || loaded === "unknown_set") return failed(loaded);
   const { attempt, set } = loaded;
@@ -402,8 +396,13 @@ export async function submitName(
       secondsTaken: secondsBetween(attempt.lastAnswerAt ?? attempt.startedAt, new Date()),
     });
   }
+  await repo.markNameAsked(attemptId);
   const answers = await repo.listAnswers(attemptId);
-  return { ok: true, next: computeNextStep(set, answers, { attemptId, hasName: true }) };
+  return {
+    ok: true,
+    next: computeNextStep(set, answers, { attemptId, hasName: true }),
+    transcript: transcriptOf(set, answers, checked.value, true),
+  };
 }
 
 const SCORERS: Record<Stage, (answers: Record<string, number>, set: QuestionSet) => { status: string } | StageProblem> =

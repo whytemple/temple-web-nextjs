@@ -38,6 +38,9 @@ export const chatAttempts = pgTable(
     // Set only when a self-harm phrase ended the attempt (helpline stop). Drives the cooldown before "Start again".
     // A timestamp only: the typed text is never stored (D18).
     stoppedAt: timestamp("stopped_at", { withTimezone: true }),
+    // True once the name question was asked and answered IN THIS attempt. A learner who already has a name skips that
+    // question, so a retake must not show it in the chat thread. A flag only: the name itself stays on the profile.
+    identityAsked: boolean("identity_asked").notNull().default(false),
   },
   (t) => [
     index("chat_attempts_user_idx").on(t.userId, t.startedAt),

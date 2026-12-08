@@ -135,6 +135,8 @@ describe("answering", () => {
     if (!res.ok) throw new Error(res.code);
     expect(res.acknowledgement).toBe(basic.options[1]!.acknowledgement);
     expect(res.next.kind).toBe("basics");
+    // The thread so far comes back with the answer, so the screen never builds it by hand.
+    expect(res.transcript[0]).toMatchObject({ id: basic.id, label: basic.options[1]!.label, ack: res.acknowledgement });
     const rows = await answerRows(attemptId);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ questionId: basic.id, value: 1, variantId: null });
@@ -451,6 +453,29 @@ describe("the typed name", () => {
     });
   const nameOf = async (userId: string) =>
     (await db.execute<{ name: string }>(sql`select name from auth_user where id = ${userId}`)).rows[0]!.name;
+
+  it("a learner who already has a name is not asked it, so the name is not in the thread", async () => {
+    const learner = await makeLearner("Asha");
+    const { attemptId } = await start(learner);
+    await submitAnswer(learner, attemptId, set.homeQuestionId!, 0);
+    const res = await submitAnswer(learner, attemptId, set.basics.find((b) => b.id !== set.homeQuestionId)!.id, 0);
+    if (!res.ok) throw new Error(res.code);
+    expect(res.transcript.length).toBeGreaterThan(1);
+    expect(res.transcript.some((item) => item.kind === "name")).toBe(false);
+    const resumed = await startOrResumeAttempt(learner);
+    if (!resumed.ok) throw new Error(resumed.code);
+    expect(resumed.transcript.some((item) => item.kind === "name")).toBe(false);
+  });
+
+  it("adds the trimmed name to the thread once the question before it is answered", async () => {
+    const learner = await makeLearner("");
+    const { attemptId } = await start(learner);
+    await submitAnswer(learner, attemptId, set.homeQuestionId!, 0);
+    const res = await submitName(learner, attemptId, "  Asha  ", saver());
+    if (!res.ok) throw new Error(res.code);
+    expect(res.transcript.map((item) => item.kind)).toEqual(["basics", "name"]);
+    expect(res.transcript[1]).toMatchObject({ label: "Asha", ack: "" });
+  });
 
   it("saves a good name on the profile (trimmed) and moves on to the basics", async () => {
     const learner = await makeLearner("");
@@ -1013,12 +1038,14 @@ describe("the Home mini-chat answer (D87)", () => {
     // What the quiz shows comes from the attempt's own set: the stored option and a step that asks it again.
     if (!res.applied) throw new Error("not applied");
     const option = status().options[optionIndex("college")]!;
-    expect(res.home).toMatchObject({
+    expect(res.transcript).toHaveLength(1);
+    expect(res.transcript[0]).toMatchObject({
+      id: status().id,
       prompt: status().prompt,
       label: option.label,
-      acknowledgement: option.acknowledgement,
+      ack: option.acknowledgement,
     });
-    expect(res.home.change).toMatchObject({ kind: "basics", id: status().id, progress: res.next.progress });
+    expect(res.transcript[0]!.change).toMatchObject({ kind: "basics", id: status().id, progress: res.next.progress });
     const rows = await answerRows(attemptId);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ questionId: status().id, value: optionIndex("college"), variantId: null });
@@ -1037,19 +1064,19 @@ describe("the Home mini-chat answer (D87)", () => {
     expect(rows[0]!.value).toBe(optionIndex("college"));
   });
 
-  it("shows the saved home answer with a Change step when a quiz is resumed, but not above scored questions", async () => {
+  it("sends the saved thread (the home answer with a Change step) when a quiz is resumed", async () => {
     const learner = await makeLearner("");
     const { attemptId } = await start(learner);
     await submitAnswer(learner, attemptId, status().id, optionIndex("working"));
     const resumed = await startOrResumeAttempt(learner);
     if (!resumed.ok) throw new Error(resumed.code);
     expect(resumed.next.kind).toBe("name");
-    expect(resumed.home?.label).toBe(status().options[optionIndex("working")]!.label);
-    expect(resumed.home?.change.id).toBe(status().id);
+    expect(resumed.transcript[0]?.label).toBe(status().options[optionIndex("working")]!.label);
+    expect(resumed.transcript[0]?.change?.id).toBe(status().id);
 
     // Nothing is shown for the question being asked itself.
     const fresh = await start(await makeLearner(""));
-    expect(fresh.home).toBeUndefined();
+    expect(fresh.transcript).toEqual([]);
   });
 
   it("never changes a quiz that is already under way", async () => {

@@ -5,7 +5,7 @@
 // stored as a counter: it is recomputed as the first question without a saved answer.
 import type { QuestionSet, Stage } from "./question-set";
 import { fnv1a, variantFor } from "./variants";
-import type { HomeAnswered, HomeQuestion, NextStep, Progress, StageId, StageProgress } from "./types";
+import type { HomeQuestion, NextStep, Progress, StageId, StageProgress, TranscriptItem } from "./types";
 
 /** Saved answers by question ID (name excluded: it lives on the profile). */
 export type SavedAnswers = Readonly<Record<string, number>>;
@@ -48,22 +48,6 @@ export function homeQuestionView(set: QuestionSet): HomeQuestion | null {
   return { prompt: question.prompt, options: question.options.map((o) => ({ id: o.id, label: o.label })) };
 }
 
-/**
- * The saved Home answer (`value` = option position) as the quiz shows it, from THIS set, with the step that asks the
- * question again. Null when the set has no home question or the value is not one of its options.
- */
-export function homeAnsweredView(set: QuestionSet, value: number, progress: Progress): HomeAnswered | null {
-  const question = homeQuestionOf(set);
-  const option = question?.options[value];
-  if (!question || !option) return null;
-  return {
-    prompt: question.prompt,
-    label: option.label,
-    acknowledgement: option.acknowledgement,
-    change: basicsStep(question, progress),
-  };
-}
-
 /** A tap question as a step: the options go out by position, which is what the learner sends back. */
 function basicsStep(basic: QuestionSet["basics"][number], progress: Progress): Extract<NextStep, { kind: "basics" }> {
   return {
@@ -73,6 +57,43 @@ function basicsStep(basic: QuestionSet["basics"][number], progress: Progress): E
     options: basic.options.map((option, index) => ({ index, label: option.label })),
     progress,
   };
+}
+
+/**
+ * The chat thread so far: every answered tap question and the name, in the order they were asked, up to the first one
+ * without an answer. Scored questions are not part of it (they have their own screen). `name` is the learner's saved
+ * name; an empty one means the name question is still open. The name joins the thread only when `nameAsked` (it was
+ * asked in THIS attempt): a learner who already had a name was never asked, so it must not appear in a retake.
+ */
+export function transcriptOf(
+  set: QuestionSet,
+  answers: SavedAnswers,
+  name: string,
+  nameAsked: boolean,
+): TranscriptItem[] {
+  const hasName = name.trim() !== "";
+  const progress = progressOf(set, answers, hasName);
+  const items: TranscriptItem[] = [];
+  for (const entry of questionOrder(set)) {
+    if (entry.kind === "question" || !isAnswered(entry, answers, hasName)) break;
+    if (entry.kind === "name") {
+      if (!nameAsked) continue;
+      items.push({ id: entry.id, kind: "name", prompt: set.name.prompt, label: name.trim(), ack: "" });
+      continue;
+    }
+    const basic = set.basics.find((b) => b.id === entry.id);
+    const option = basic?.options[answers[entry.id]!];
+    if (!basic || !option) break;
+    items.push({
+      id: basic.id,
+      kind: "basics",
+      prompt: basic.prompt,
+      label: option.label,
+      ack: option.acknowledgement,
+      ...(basic.id === set.homeQuestionId ? { change: basicsStep(basic, progress) } : {}),
+    });
+  }
+  return items;
 }
 
 /** Stage order as it appears in the set: basics first, then each stage in the order its items first appear. */

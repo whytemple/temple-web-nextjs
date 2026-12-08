@@ -90,6 +90,11 @@ export async function setAttemptStatus(attemptId: string, from: AttemptStatus, t
   return changed.length > 0;
 }
 
+/** Notes that the name question was answered in this attempt (so the thread shows it). Repeating it is fine. */
+export async function markNameAsked(attemptId: string): Promise<void> {
+  await db.update(chatAttempts).set({ identityAsked: true }).where(eq(chatAttempts.id, attemptId));
+}
+
 /** Ends the attempt for good because of a self-harm phrase, and notes when (starts the cooldown). */
 export async function stopAttempt(attemptId: string, now: Date): Promise<boolean> {
   const changed = await db
