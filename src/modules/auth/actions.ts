@@ -133,7 +133,7 @@ export async function verifyOtp(input: unknown): Promise<ActionResult<VerifyOtpO
       const wanted = roleForPhone(phone);
       if ((await getUserRole(userId)) !== wanted) await setUserRole(userId, wanted);
     }
-    // The moment a browser becomes a known learner: this event links its earlier anonymous events to them (D111).
+    // The moment a browser becomes a known learner: this event links its earlier anonymous events to them (D112).
     const isNewUser = existingUserId === null;
     trackEvent("otp_verified", { result: "ok", attempt: 1, isNewUser }, userId ? { userId } : {});
     return { ok: true, isNewUser, next: safeNextPath(parsed.data.next) };
@@ -272,7 +272,7 @@ export async function startGuestSession(input: unknown): Promise<ActionResult> {
   for (const [name, attr] of parseSetCookieHeader(response.headers.get("set-cookie") ?? "")) {
     jar.set(name, attr.value, toCookieOptions(attr));
   }
-  // Funnel: a guest is only ever this browser in analytics (D111), never a user id.
+  // Funnel: a guest is only ever this browser in analytics (D112), never a user id.
   trackEvent("guest_started", {});
   return { ok: true };
 }

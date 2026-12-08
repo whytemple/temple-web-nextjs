@@ -27,7 +27,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-describe("resolveActor (D111)", () => {
+describe("resolveActor (D112)", () => {
   it("is the browser for an anonymous visitor, never the raw cookie, with coarse device context", async () => {
     jar.set(VISITOR_COOKIE, VISITOR);
     userAgent.value = ANDROID;

@@ -22,7 +22,7 @@ A learner logs in with a phone number and an SMS code. The client team logs in t
 - `startGuestSession({captchaToken})` goes through the Better Auth handler (Turnstile + per-IP limit `/sign-in/anonymous`, 30 an hour in production); a visitor who already has a session gets ok and no new guest.
 - `getSession()` returns null for guests; `getVisitor()` / `requireLearnerOrGuest()` are for the quiz only. Admin lists and counts hide guests. Migration 0005 adds `isAnonymous`, `linkedUserId`.
 - `requireUser()` refuses anonymous users (leads, buying, paid video). `requireLearnerOrGuest()` is for the chat only. Admin user lists hide anonymous users.
-- Free lecture previews make no account (anonymous analytics id only, D66; since D111 that id is the visitor cookie).
+- Free lecture previews make no account (anonymous analytics id only, D66; since D112 that id is the visitor cookie).
 
 ## Out of scope
 - Email/password or social login (B2B, later).

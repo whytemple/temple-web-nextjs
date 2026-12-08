@@ -114,7 +114,7 @@ export type CommerceDeps = {
   /** The build environment (NODE_ENV). With `provider` it decides whether sample courses can be sold (T3a). */
   nodeEnv: string;
   enqueue: (job: string, payload: object, options?: { singletonKey?: string }) => Promise<void>;
-  /** Analytics (D111). The buyer is passed as `{ userId }`: always a verified learner here (D83). */
+  /** Analytics (D112). The buyer is passed as `{ userId }`: always a verified learner here (D83). */
   track: typeof trackEvent;
   now: () => Date;
   /** The buyer's name, contact email and phone (PII), read through auth's service (D101). */
@@ -604,7 +604,7 @@ async function afterPaid(order: repo.OrderRow, d: CommerceDeps) {
       gatewayResult: order.provider === FREE_PROVIDER ? "free" : "paid",
       discount: discountKind(order),
     },
-    // Often the webhook: no browser, so the learner id alone joins this to their journey (D111).
+    // Often the webhook: no browser, so the learner id alone joins this to their journey (D112).
     { userId: order.userId },
   );
 }

@@ -1,4 +1,4 @@
-// Who an analytics event belongs to (D111). Auth owns "who is this": the browser (the first-party `visitor_id` cookie)
+// Who an analytics event belongs to (D112). Auth owns "who is this": the browser (the first-party `visitor_id` cookie)
 // and the learner (the session). Ids leave only as one-way hashes, and a GUEST is never a user in analytics (only a
 // device), because a device links to the first learner id it is sent with: a guest id there would cut the funnel at the
 // report gate. Analytics is a side effect: it never slows down, fails or retries the learner's request.

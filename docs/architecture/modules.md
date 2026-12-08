@@ -31,7 +31,7 @@ docs/            this folder
 Modules are created when their first feature lands. Chat data (question sets, scoring rules) lives inside `modules/chat`, not in `lib/` or `config/`.
 
 ## Modules
-Five modules, each owning its data. Admin and analytics are not modules: admin is pages under `app/(admin)/` that call the other modules' services, and analytics is `trackEvent()` from `modules/auth/service` (it adds who it is, D111) over the `track()` call on the analytics integration.
+Five modules, each owning its data. Admin and analytics are not modules: admin is pages under `app/(admin)/` that call the other modules' services, and analytics is `trackEvent()` from `modules/auth/service` (it adds who it is, D112) over the `track()` call on the analytics integration.
 
 | Module | Owns | Outside dependency (via wrapper) |
 |---|---|---|

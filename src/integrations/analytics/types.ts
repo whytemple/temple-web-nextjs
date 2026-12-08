@@ -1,11 +1,11 @@
 import type { CtaId, PageName, TrafficSource } from "@/lib/analytics-names";
 
 /**
- * The only events Phase 1 sends (docs/architecture/analytics.md, D111). Properties must never hold names, phone numbers,
+ * The only events Phase 1 sends (docs/architecture/analytics.md, D112). Properties must never hold names, phone numbers,
  * emails or free text: only fixed codes, counts, seconds and catalog ids (course slugs, product ids).
  */
 export interface EventMap {
-  /** A learner-facing page opened (D111). Sent by the browser through /api/events; admin pages are never counted. */
+  /** A learner-facing page opened (D112). Sent by the browser through /api/events; admin pages are never counted. */
   page_viewed: {
     page: PageName;
     /** Course pages only, and only a slug that exists in the catalog. */
@@ -17,10 +17,10 @@ export interface EventMap {
     utmMedium?: string;
     utmCampaign?: string;
   };
-  /** A tagged call-to-action was tapped (`data-cta`, D111): one of the fixed ids in src/lib/analytics-names.ts. */
+  /** A tagged call-to-action was tapped (`data-cta`, D112): one of the fixed ids in src/lib/analytics-names.ts. */
   cta_clicked: { cta: CtaId; page: PageName };
   chat_started: { source?: string };
-  /** A visitor tapped Start and got a guest session (D80). A guest is only ever a device in analytics (D111). */
+  /** A visitor tapped Start and got a guest session (D80). A guest is only ever a device in analytics (D112). */
   guest_started: Record<string, never>;
   /** A guest finished the quiz and was shown the phone gate with the fixed sample report (D78). */
   report_gate_shown: Record<string, never>;
@@ -59,7 +59,7 @@ export type EventName = keyof EventMap;
 export type DiscountKind = "none" | "coupon" | "institution";
 
 /**
- * Who did it, pseudonymous only (D111). Both ids are hashes made in modules/auth, never raw ids.
+ * Who did it, pseudonymous only (D112). Both ids are hashes made in modules/auth, never raw ids.
  * - `deviceId`: the browser (the first-party `visitor_id` cookie). Set on anything one of our pages caused.
  * - `userId`: a VERIFIED learner. Never set for anonymous visitors or guests, and the only id on events that have no
  *   browser behind them (the payment webhook).

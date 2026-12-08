@@ -269,7 +269,7 @@ describe("playback access", () => {
     const res = await getPlayback({ lessonId, userId: null, ip });
     expect(res).toMatchObject({ ok: true, resumeSec: 0, watermarkId: null });
     expect(res.ok && res.url).toMatch(/^\/sample\/lecture\.mp4\?exp=\d+$/);
-    // Who it is (the visitor cookie, D111) is resolved before the event goes out.
+    // Who it is (the visitor cookie, D112) is resolved before the event goes out.
     await vi.waitFor(() => expect(track).toHaveBeenCalledTimes(1));
     expect(track).toHaveBeenCalledWith(expect.not.objectContaining({ userId: expect.anything() }), "preview_played", {
       courseId: COURSE,
@@ -358,7 +358,7 @@ describe("progress", () => {
     await saveProgress({ userId: user, lessonId, positionSec: 10 });
     expect((await listProgress(user, COURSE)).get(lessonId)).toEqual({ positionSec: 10, completed: true });
     await vi.waitFor(() => expect(track).toHaveBeenCalledTimes(1));
-    // Sent under the learner's hashed analytics id, never the raw user id (D111).
+    // Sent under the learner's hashed analytics id, never the raw user id (D112).
     expect(track).toHaveBeenCalledWith(
       expect.objectContaining({ userId: expect.stringMatching(/^[a-f0-9]{32}$/) }),
       "lesson_completed",

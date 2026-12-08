@@ -84,7 +84,7 @@ export async function getVisitor(): Promise<VisitorView | null> {
 }
 
 /**
- * Sends an analytics event for whoever is behind this request (D111): the browser's visitor cookie, plus the learner
+ * Sends an analytics event for whoever is behind this request (D112): the browser's visitor cookie, plus the learner
  * when one is logged in (a guest stays a device). Pass `as.userId` only for a VERIFIED learner the request cannot show
  * (just after the OTP check, the payment webhook). Fire and forget: never awaits, never throws.
  */

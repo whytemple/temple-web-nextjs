@@ -63,7 +63,7 @@ export async function getPlayback(input: {
     const saved = await repo.getProgress(input.userId, lesson.id);
     resumeSec = resumePosition(saved?.positionSec, current.durationSec ?? 0);
   } else if (lesson.isPreview) {
-    // Logged-out preview (D66): counted under the browser's visitor cookie (D111).
+    // Logged-out preview (D66): counted under the browser's visitor cookie (D112).
     trackVideo("preview_played", { courseId: lesson.courseSlug });
   }
   return { ok: true, url, expiresAt: expiresAt.toISOString(), resumeSec, watermarkId };

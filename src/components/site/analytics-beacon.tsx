@@ -1,6 +1,6 @@
 "use client";
 
-// Page views and call-to-action clicks (D111), mounted once in the root layout. It renders nothing and never blocks a
+// Page views and call-to-action clicks (D112), mounted once in the root layout. It renders nothing and never blocks a
 // tap: each event is one small fire-and-forget POST to /api/events (keepalive, so a click that leaves the page still
 // lands). Buttons opt in with `{...cta("id")}` (src/lib/analytics-names.ts): one delegated listener reads `data-cta`.
 // The server works out who it is (visitor cookie, session) and keeps only fixed names: nothing typed is ever sent.

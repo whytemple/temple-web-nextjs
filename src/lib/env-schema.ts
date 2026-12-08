@@ -76,7 +76,7 @@ const schema = z
     STORAGE_BUCKET: z.string().min(1).optional(),
     EMAIL_PROVIDER: provider([]),
     ANALYTICS_PROVIDER: provider(["mixpanel"]),
-    // Mixpanel (D51, D110). Required when ANALYTICS_PROVIDER=mixpanel. Server-only (not NEXT_PUBLIC_): events are sent
+    // Mixpanel (D51, D111). Required when ANALYTICS_PROVIDER=mixpanel. Server-only (not NEXT_PUBLIC_): events are sent
     // from our server. The region must match the project's data residency (fixed when the project is created):
     // us for the test project, in for the live one once Mixpanel grants India access.
     MIXPANEL_TOKEN: z.string().min(1).optional(),

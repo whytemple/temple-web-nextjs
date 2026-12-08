@@ -50,7 +50,7 @@ beforeEach(() => {
   jar.values.clear();
 });
 
-describe("POST /api/events (D111)", () => {
+describe("POST /api/events (D112)", () => {
   it("records a page view with the traffic source, and makes the visitor cookie on the first one", async () => {
     const res = await call({ type: "page", path: "/", referrer: "https://www.google.com/" });
     expect(res.status).toBe(204);

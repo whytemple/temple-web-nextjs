@@ -5,7 +5,7 @@ Phase 1 of TEMPLE: a mobile-first career-discovery + learning site (Mira chat �
 @AGENTS.md
 
 ## Read before feature work
-- `docs/decisions.md` — every decision, one numbered list (D1–D111). Higher number wins on conflict.
+- `docs/decisions.md` — every decision, one numbered list (D1–D112). Higher number wins on conflict.
 - `docs/architecture/modules.md` — 5 modules, folder layout, boundary rules.
 - `docs/architecture/integrations.md` — wrapper rules, third-party services, AWS resources, npm dependencies. Update part 2 when you add a vendor, AWS resource or key package.
 - `docs/design/design-system.md` — tokens, patterns, mobile rules.
@@ -32,7 +32,7 @@ Run `nvm use` first (Node 22; the shell may default to 23).
 ## Architecture rules
 - Modules talk to each other **only through `service.ts`**. Never import another module's `repo`, `schema` or `actions`.
 - Handlers and server actions stay thin: zod-validate input → check session/role → call a service → return.
-- Server actions for our own screens; REST route handlers only for webhooks, uploads, the worker and the analytics endpoint `/api/events` (D111).
+- Server actions for our own screens; REST route handlers only for webhooks, uploads, the worker and the analytics endpoint `/api/events` (D112).
 - Modules import `@/integrations/<name>` only, never a vendor SDK. Interfaces are in our terms. No new wrapper without a reason (see `integrations.md`).
 - Auth: only `modules/auth` touches Better Auth; others use `requireUser()` / `requireAdmin()` / `getSession()`.
 - Public pages are server-rendered; interactive bits are small client islands (`"use client"` only where needed).

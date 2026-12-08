@@ -1,6 +1,6 @@
 # Analytics: events, funnels and the Mixpanel board
 
-What we send to Mixpanel, how one person's journey is joined up, and the funnels and reports to build from it. Decisions: [D51](../decisions.md), [D110](../decisions.md) (Mixpanel wiring), [D111](../decisions.md) (identity, page views, CTA clicks). The product name is never hardcoded here either: "the site" means TEMPLE.
+What we send to Mixpanel, how one person's journey is joined up, and the funnels and reports to build from it. Decisions: [D51](../decisions.md), [D111](../decisions.md) (Mixpanel wiring), [D112](../decisions.md) (identity, page views, CTA clicks). The product name is never hardcoded here either: "the site" means TEMPLE.
 
 ## How events flow
 
@@ -11,11 +11,11 @@ Server actions (quiz, OTP, checkout, video, leads) ───┤      who: visito
 Payment webhook ──────────────────────────────────────┘      (hashed ids only)
 ```
 
-- Everything goes from **our server** to Mixpanel's HTTP API. No Mixpanel script runs in the browser, no autocapture, no session replay, `ip=0` (no geolocation), no ad pixels (D110).
+- Everything goes from **our server** to Mixpanel's HTTP API. No Mixpanel script runs in the browser, no autocapture, no session replay, `ip=0` (no geolocation), no ad pixels (D111).
 - The browser sends only two things, to our own `/api/events`: "this page opened" and "this tagged button was tapped". The server accepts only fixed names, works out who it is, and drops bots and admin screens.
 - `trackEvent()` never waits and never throws: a slow or broken Mixpanel can never slow down or fail a learner's request.
 
-## Identity: one person, one funnel row (D111)
+## Identity: one person, one funnel row (D112)
 
 Mixpanel joins events into one person only if they share an id. We use Mixpanel's **Simplified ID Merge**:
 
@@ -31,7 +31,7 @@ Mixpanel joins events into one person only if they share an id. We use Mixpanel'
 
 ## Turning it on
 
-1. **Mixpanel project** (one per environment, D110): the **test** project (US region) for dev, staging and demos; the **live** project (India region once granted) for production.
+1. **Mixpanel project** (one per environment, D111): the **test** project (US region) for dev, staging and demos; the **live** project (India region once granted) for production.
 2. In the project's settings, before sending data:
    - **Identity merge: Simplified ID Merge.** New projects normally have it on; check under *Project Settings → Identity Merge*. The `$device_id` / `$user_id` scheme above needs it.
    - **Timezone: Asia/Kolkata**, so "per day" means an India day.
@@ -171,4 +171,4 @@ On the board, I12 and I18 are two cards each, because a breakdown applies to eve
 - **Shared phones and laptops:** Mixpanel links a device to the first learner who verifies on it. A second learner's anonymous visits on the same browser stay with the first; their own logged-in events are still theirs.
 - A browser that blocks cookies sends no visitor id: its anonymous events are dropped (logged-in events still count). An ad blocker may block `/api/events`.
 - The team's own testing counts on production. Make a cohort of team accounts in Mixpanel and exclude it from the board.
-- India data residency is still pending (open-questions, D110); the live project waits for it.
+- India data residency is still pending (open-questions, D111); the live project waits for it.

@@ -1,4 +1,4 @@
-// Coarse request context for analytics (D111): device type and OS from the user agent, and where a visit came from.
+// Coarse request context for analytics (D112): device type and OS from the user agent, and where a visit came from.
 // Pure functions, server side. Output is always a fixed code or a pattern-checked tag: never the raw header or URL.
 import type { Actor } from "@/integrations/analytics";
 import type { TrafficSource } from "./analytics-names";

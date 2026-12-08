@@ -1,4 +1,4 @@
-// Mixpanel adapter (D51, D110). The only file that talks to Mixpanel. Events go from our server over plain HTTP to the
+// Mixpanel adapter (D51, D111). The only file that talks to Mixpanel. Events go from our server over plain HTTP to the
 // /track endpoint with the project token: no SDK, no secret, and nothing in the browser (ad blockers cannot drop them,
 // and no Mixpanel script can see the page). Properties are only what EventMap allows: no personal data.
 import { randomUUID } from "node:crypto";
@@ -29,7 +29,7 @@ export type MixpanelConfig = {
 const TRACK_QUERY = "?ip=0&verbose=1";
 
 /**
- * Mixpanel's Simplified ID Merge (D111; the project must use it, see docs/architecture/analytics.md). An anonymous
+ * Mixpanel's Simplified ID Merge (D112; the project must use it, see docs/architecture/analytics.md). An anonymous
  * event carries `$device_id` only; a learner's event carries `$user_id` (plus `$device_id` when a browser sent it).
  * The first event with both links the device's anonymous history to the learner, so one person = one funnel row.
  */

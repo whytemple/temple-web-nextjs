@@ -1,5 +1,5 @@
-// Page views and call-to-action clicks from our own pages (D111): the one analytics call the browser makes.
-// A route handler, not a server action (an exception to the usual rule, D111): server actions run one at a time, so a
+// Page views and call-to-action clicks from our own pages (D112): the one analytics call the browser makes.
+// A route handler, not a server action (an exception to the usual rule, D112): server actions run one at a time, so a
 // click event would delay the learner's real action behind it, and setting the visitor cookie in an action re-renders
 // the page. Only fixed names are accepted (src/lib/analytics-names.ts), never free text, and nothing is sent back.
 // Node runtime and never cached: POST handlers are not cached under Cache Components (see the webhook route).
@@ -15,7 +15,7 @@ import { isVisitorId, newVisitorId, trackEvent, VISITOR_COOKIE, visitorCookieOpt
 import { courseExists } from "@/modules/catalog/service";
 
 const MAX_BODY_BYTES = 2048;
-// Events count against the analytics plan (D110), so they are capped. A learner sends a few a minute; a school or
+// Events count against the analytics plan (D111), so they are capped. A learner sends a few a minute; a school or
 // college network puts many learners behind one IP, hence the wider IP cap.
 const perIp = createLimiter(600, 60_000);
 const perVisitor = createLimiter(60, 60_000);
@@ -72,7 +72,7 @@ export async function POST(req: Request): Promise<Response> {
   const { page, courseSlug } = pageFor(input.path);
   if (page === "admin") return reply();
 
-  // The visitor cookie is made here, on the first page view (D111), not in a server action (that would re-render).
+  // The visitor cookie is made here, on the first page view (D112), not in a server action (that would re-render).
   const jar = await cookies();
   const existing = jar.get(VISITOR_COOKIE)?.value;
   const visitorId = isVisitorId(existing) ? existing : newVisitorId();

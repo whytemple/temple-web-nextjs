@@ -580,7 +580,7 @@ describe("the typed name", () => {
   });
 });
 
-// Events are fire and forget, and who it is is resolved first (D111): let pending ones land before counting.
+// Events are fire and forget, and who it is is resolved first (D112): let pending ones land before counting.
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 
 describe("funnel events", () => {
@@ -800,7 +800,7 @@ describe("the free report", () => {
     const got = await latest(learner);
     expect(spy).not.toHaveBeenCalled();
     trackReportViewed(got!.report);
-    // Who it is comes from the request (D111), resolved before the event is sent: wait for it.
+    // Who it is comes from the request (D112), resolved before the event is sent: wait for it.
     await vi.waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
     expect(spy).toHaveBeenCalledWith(expect.any(Object), "report_viewed", {
       scoresPresent: true,

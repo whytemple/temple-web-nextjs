@@ -1,4 +1,4 @@
-// Fixed names for page views and call-to-action clicks (D111). Shared by the browser (the `data-cta` tags) and the
+// Fixed names for page views and call-to-action clicks (D112). Shared by the browser (the `data-cta` tags) and the
 // server (/api/events accepts only these values), so analytics never carries free text. Safe to import anywhere.
 
 /** Learner-facing pages, by route. Admin pages are never counted. */
