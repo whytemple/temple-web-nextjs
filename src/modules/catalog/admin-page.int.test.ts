@@ -77,7 +77,7 @@ afterAll(async () => {
 beforeEach(() => enqueue.mockClear());
 
 describe("thumbnail with the video", () => {
-  it("is stored, signed for the admin, and never shown on a learner list", async () => {
+  it("is stored and signed for the admin; learners get the picture link but none of the admin facts", async () => {
     const lessonId = await makeLesson();
     const { videoId, key } = await upload(lessonId, { thumbnail: true });
     expect(key).toBe(thumbnailKey(videoId, "jpg"));
@@ -85,7 +85,13 @@ describe("thumbnail with the video", () => {
     expect((await viewOf(lessonId)).thumbnailUrl).toMatch(/^\/api\/dev\/fake-resource\/thumbnails\//);
     await setPublished({ lessonId, published: true });
     const learner = (await listLessons(COURSE)).find((l) => l.id === lessonId)!;
-    expect(learner).toMatchObject({ thumbnailUrl: null, olderVideoUntil: null, previousVersionCount: 0, fileCount: 0 });
+    expect(learner.thumbnailUrl).toMatch(/^\/api\/dev\/fake-resource\/thumbnails\//);
+    expect(learner).toMatchObject({
+      hasCustomThumbnail: false,
+      olderVideoUntil: null,
+      previousVersionCount: 0,
+      fileCount: 0,
+    });
   });
 
   it("a video without a picture still goes live and shows no thumbnail", async () => {

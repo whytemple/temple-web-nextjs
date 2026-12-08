@@ -3,7 +3,9 @@ import {
   THUMBNAIL_MAX_BYTES,
   coverCrop,
   thumbnailSeekSec,
+  isLessonThumbnailKeyFor,
   isThumbnailKeyFor,
+  lessonThumbnailKey,
   thumbnailContentTypeOf,
   thumbnailKey,
   validateThumbnail,
@@ -95,5 +97,25 @@ describe("coverCrop", () => {
   });
   it("does not divide by zero for an unreadable video", () => {
     expect(coverCrop(0, 0, 640, 360)).toEqual({ sx: 0, sy: 0, sw: 0, sh: 0 });
+  });
+});
+
+describe("a lesson's own thumbnail key", () => {
+  const lessonId = "11111111-1111-4111-8111-111111111111";
+  const uploadId = "22222222-2222-4222-8222-222222222222";
+
+  it("lives in the lesson's own folder, one file per upload", () => {
+    expect(lessonThumbnailKey(lessonId, uploadId, "jpg")).toBe(`lesson-thumbnails/${lessonId}/${uploadId}.jpg`);
+  });
+
+  it("accepts only this lesson's own keys with a picture extension", () => {
+    expect(isLessonThumbnailKeyFor(lessonId, lessonThumbnailKey(lessonId, uploadId, "jpg"))).toBe(true);
+    expect(isLessonThumbnailKeyFor(lessonId, lessonThumbnailKey(lessonId, uploadId, "webp"))).toBe(true);
+    const other = "33333333-3333-4333-8333-333333333333";
+    expect(isLessonThumbnailKeyFor(lessonId, lessonThumbnailKey(other, uploadId, "jpg"))).toBe(false);
+    expect(isLessonThumbnailKeyFor(lessonId, `lesson-thumbnails/${lessonId}/${uploadId}.png`)).toBe(false);
+    expect(isLessonThumbnailKeyFor(lessonId, `lesson-thumbnails/${lessonId}/../${other}/${uploadId}.jpg`)).toBe(false);
+    expect(isLessonThumbnailKeyFor(lessonId, `thumbnails/${lessonId}/thumb.jpg`)).toBe(false);
+    expect(isLessonThumbnailKeyFor(lessonId, `lesson-thumbnails/${lessonId}/x.jpg`)).toBe(false);
   });
 });

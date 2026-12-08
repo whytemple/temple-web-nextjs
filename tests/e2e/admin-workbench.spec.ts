@@ -276,4 +276,45 @@ test.describe("admin: the lesson workbench", () => {
     await expect(rows().first().getByTestId("lesson-thumb").locator("img")).toBeVisible();
     await expectFitsScreen(page);
   });
+
+  test("the admin picks their own thumbnail, which replaces the video frame until they reset it", async () => {
+    const detail = page.getByTestId("admin-lesson-detail");
+    await expect(detail.getByTestId("admin-lesson-heading")).toHaveText("WB needs one");
+    const control = detail.getByTestId("thumbnail-control");
+    const picture = detail.getByTestId("lesson-preview").locator("img");
+    await expect(picture).toHaveCount(0);
+    await expect(control.getByTestId("thumbnail-reset")).toHaveCount(0);
+
+    // Only PNG, JPG and WebP are accepted (the check happens in the browser, before anything is sent).
+    await control.getByTestId("thumbnail-input").setInputFiles({
+      name: "notes.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("not a picture"),
+    });
+    await expect(control.getByTestId("thumbnail-error")).toHaveText("Use a PNG, JPG or WebP image.");
+
+    // A real (tiny) PNG: the browser crops it to 16:9, the server accepts it, and the lesson shows it.
+    const png = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+      "base64",
+    );
+    await expect(async () => {
+      await control
+        .getByTestId("thumbnail-input")
+        .setInputFiles({ name: "mine.png", mimeType: "image/png", buffer: png });
+      await expect(picture).toHaveAttribute("src", /\/lesson-thumbnails\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.jpg/, {
+        timeout: 4000,
+      });
+    }).toPass({ timeout: 30_000 });
+    await expect(control.getByTestId("thumbnail-error")).toHaveCount(0);
+    // It survives a reload, and the rail row shows it too.
+    await page.reload();
+    await expect(detail.getByTestId("lesson-preview").locator("img")).toHaveAttribute("src", /\/lesson-thumbnails\//);
+    await expect(rows().first().getByTestId("lesson-thumb").locator("img")).toBeVisible();
+
+    // Back to the video's own frame (this lesson has no video, so the placeholder returns).
+    await control.getByTestId("thumbnail-reset").click();
+    await expect(detail.getByTestId("lesson-preview").locator("img")).toHaveCount(0);
+    await expect(control.getByTestId("thumbnail-reset")).toHaveCount(0);
+  });
 });

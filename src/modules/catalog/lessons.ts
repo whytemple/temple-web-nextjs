@@ -25,10 +25,10 @@ import type {
 
 type AdminExtras = Pick<
   LessonView,
-  "thumbnailUrl" | "olderVideoUntil" | "previousVersionCount" | "fileCount" | "progressLearners"
+  "hasCustomThumbnail" | "olderVideoUntil" | "previousVersionCount" | "fileCount" | "progressLearners"
 >;
 const NO_EXTRAS: AdminExtras = {
-  thumbnailUrl: null,
+  hasCustomThumbnail: false,
   olderVideoUntil: null,
   previousVersionCount: 0,
   fileCount: 0,
@@ -49,7 +49,17 @@ function versionFacts(
   };
 }
 
-function toView(lesson: repo.LessonRow, videos: repo.VideoRow[], extras: AdminExtras = NO_EXTRAS): LessonView {
+/** The lesson's picture: the one the admin chose, else the frame captured from the live video. Null when neither exists. */
+function thumbnailKeyOf(lesson: repo.LessonRow, videos: repo.VideoRow[]): string | null {
+  return lesson.customThumbnailKey ?? videos.find((v) => v.id === lesson.currentVideoId)?.thumbnailKey ?? null;
+}
+
+function toView(
+  lesson: repo.LessonRow,
+  videos: repo.VideoRow[],
+  thumbnailUrl: string | null,
+  extras: AdminExtras = NO_EXTRAS,
+): LessonView {
   const mine = videos.filter((v) => v.lessonId === lesson.id); // newest first
   const current = mine.find((v) => v.id === lesson.currentVideoId);
   const shown = current ?? mine[0];
@@ -67,13 +77,15 @@ function toView(lesson: repo.LessonRow, videos: repo.VideoRow[], extras: AdminEx
     description: lesson.description,
     skills: lesson.skills,
     needsContent: lesson.description.trim() === "" || lesson.skills.length === 0,
+    thumbnailUrl,
     ...extras,
   };
 }
 
 /**
- * Published lessons only, unless the admin page asks for drafts too. Ordered by position. `admin: true` (the course page
- * only) adds the thumbnail link, version facts and file count; learner lists never get them.
+ * Published lessons only, unless the admin page asks for drafts too. Ordered by position. Every list carries each
+ * lesson's thumbnail link; `admin: true` (the course page only) adds the version facts and file count, which learner
+ * lists never get.
  */
 export async function listLessons(
   courseSlug: string,
@@ -82,23 +94,21 @@ export async function listLessons(
   const rows = await repo.listLessonRows(courseSlug, opts.includeDraft ?? false);
   const ids = rows.map((r) => r.id);
   const videos = await repo.listVideosForLessons(ids);
-  if (!opts.admin) return rows.map((row) => toView(row, videos));
+  const links = await Promise.all(rows.map((row) => thumbnailViewUrl(thumbnailKeyOf(row, videos))));
+  if (!opts.admin) return rows.map((row, i) => toView(row, videos, links[i]!));
   const [fileCounts, progressCounts] = await Promise.all([
     repo.fileCountsByLesson(ids),
     repo.progressLearnersByLesson(ids),
   ]);
-  return Promise.all(
-    rows.map(async (row) => {
-      const mine = videos.filter((v) => v.lessonId === row.id);
-      const current = mine.find((v) => v.id === row.currentVideoId);
-      return toView(row, videos, {
-        thumbnailUrl: await thumbnailViewUrl(current?.thumbnailKey ?? null),
-        fileCount: fileCounts.get(row.id) ?? 0,
-        progressLearners: progressCounts.get(row.id) ?? 0,
-        ...versionFacts(row, mine),
-      });
-    }),
-  );
+  return rows.map((row, i) => {
+    const mine = videos.filter((v) => v.lessonId === row.id);
+    return toView(row, videos, links[i]!, {
+      hasCustomThumbnail: row.customThumbnailKey !== null,
+      fileCount: fileCounts.get(row.id) ?? 0,
+      progressLearners: progressCounts.get(row.id) ?? 0,
+      ...versionFacts(row, mine),
+    });
+  });
 }
 
 /** Cleans the skill list with the shared rules (1 to 8, trimmed, no case-insensitive duplicates). */
@@ -254,7 +264,7 @@ export async function listTrash(courseSlug: string): Promise<TrashedLessonView[]
       videoCount: videoCounts.get(r.id) ?? 0,
       fileCount: fileCounts.get(r.id) ?? 0,
       progressLearners: progressCounts.get(r.id) ?? 0,
-      thumbnailUrl: await thumbnailViewUrl(videos.find((v) => v.id === r.currentVideoId)?.thumbnailKey ?? null),
+      thumbnailUrl: await thumbnailViewUrl(thumbnailKeyOf(r, videos)),
     })),
   );
 }

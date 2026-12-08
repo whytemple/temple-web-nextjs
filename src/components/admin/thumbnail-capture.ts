@@ -2,6 +2,8 @@
 // read its length, it also grabs one frame: seek to about 10%, draw it into a 640x360 canvas, save as JPEG. Everything
 // here is a bonus and fails soft: no thumbnail never blocks the upload, and the length still comes back.
 import {
+  CUSTOM_THUMBNAIL_HEIGHT,
+  CUSTOM_THUMBNAIL_WIDTH,
   THUMBNAIL_HEIGHT,
   THUMBNAIL_MAX_BYTES,
   THUMBNAIL_WIDTH,
@@ -92,4 +94,36 @@ export function probeVideo(file: Blob): Promise<VideoProbe> {
     };
     probe.src = url;
   });
+}
+
+/**
+ * Turns a picture the admin chose (PNG, JPG or WebP, any size) into the lesson thumbnail: a centred 16:9 crop shrunk to
+ * 1280x720 and saved as JPEG within the size limit. Null when the browser cannot read the picture or it cannot be made
+ * small enough. A transparent PNG gets a white background (JPEG has no transparency).
+ */
+export async function imageToThumbnail(file: Blob): Promise<Blob | null> {
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch {
+    return null;
+  }
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = CUSTOM_THUMBNAIL_WIDTH;
+    canvas.height = CUSTOM_THUMBNAIL_HEIGHT;
+    const context = canvas.getContext("2d");
+    if (!context || bitmap.width <= 0 || bitmap.height <= 0) return null;
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    const { sx, sy, sw, sh } = coverCrop(bitmap.width, bitmap.height, canvas.width, canvas.height);
+    context.drawImage(bitmap, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+    for (const quality of [0.85, 0.7, 0.55, 0.4]) {
+      const blob = await canvasToJpeg(canvas, quality);
+      if (blob && blob.size > 0 && blob.size <= THUMBNAIL_MAX_BYTES && blob.type === "image/jpeg") return blob;
+    }
+    return null;
+  } finally {
+    bitmap.close();
+  }
 }

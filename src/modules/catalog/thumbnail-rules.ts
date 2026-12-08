@@ -26,6 +26,19 @@ export function validateThumbnail(file: { contentType: string; sizeBytes: number
 /** Where a thumbnail lives in storage: one folder per video, so a replaced video's picture is never overwritten. */
 export const thumbnailKey = (videoId: string, extension: string): string => `thumbnails/${videoId}/thumb.${extension}`;
 
+/**
+ * Where a lesson's own (admin-chosen) thumbnail lives: one folder per lesson, one file per upload, so replacing it never
+ * overwrites the file a learner's page may still be showing.
+ */
+export const lessonThumbnailKey = (lessonId: string, uploadId: string, extension: string): string =>
+  `lesson-thumbnails/${lessonId}/${uploadId}.${extension}`;
+
+/** True only for a key inside this lesson's own thumbnail folder (the "complete" call must not point at someone else's file). */
+export function isLessonThumbnailKeyFor(lessonId: string, key: string): boolean {
+  const prefix = `lesson-thumbnails/${lessonId}/`;
+  return key.startsWith(prefix) && /^[0-9a-f-]{36}\.(jpg|webp)$/.test(key.slice(prefix.length));
+}
+
 /** True only for this video's own thumbnail key (the "complete" call must not point at someone else's file). */
 export function isThumbnailKeyFor(videoId: string, key: string): boolean {
   return (
@@ -45,6 +58,9 @@ export function thumbnailContentTypeOf(key: string): string | undefined {
 
 export const THUMBNAIL_WIDTH = 640;
 export const THUMBNAIL_HEIGHT = 360;
+/** A picture the admin picks is shrunk to this size in the browser (sharper than the captured frame, still under the size limit). */
+export const CUSTOM_THUMBNAIL_WIDTH = 1280;
+export const CUSTOM_THUMBNAIL_HEIGHT = 720;
 
 /**
  * Which moment of the video to capture: about 10% in, at least 1 s and at most 10 s (the first second is often black),

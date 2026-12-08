@@ -39,6 +39,9 @@ export const lessons = pgTable(
       .default(sql`'{}'::text[]`),
     // No foreign key: lessons and videos would point at each other. The service sets it inside a transaction.
     currentVideoId: uuid("current_video_id"),
+    // A picture the admin chose for this lesson. Set = shown instead of the frame captured from the video, and it stays
+    // when the video is replaced. Null = use the video's own frame (docs/specs/admin-redesign.md).
+    customThumbnailKey: text("custom_thumbnail_key"),
     publishedAt: timestamp("published_at", { withTimezone: true }), // null = draft
     // Set = in Trash: hidden from learners at once, kept 30 days, then erased (docs/specs/course-content.md).
     // Every list, count and progress calculation must filter `deleted_at is null`.

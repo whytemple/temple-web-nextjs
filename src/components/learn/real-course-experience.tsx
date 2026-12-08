@@ -3,10 +3,10 @@
 import { useCallback, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Check, Lock, Play } from "lucide-react";
+import { Check, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ProgressBar } from "@/components/ui/misc";
-import { cn, formatClock, formatHours, formatPrice } from "@/lib/format";
+import { cn, formatHours, formatPrice } from "@/lib/format";
 import type { CourseContentView, LessonView, ProgressView, ResourceView } from "@/modules/catalog/types";
 import type { Offer } from "@/modules/commerce/types";
 import { CourseTabs } from "./course-tabs";
@@ -14,6 +14,7 @@ import { LazyCheckoutModal } from "./lazy-checkout-modal";
 import { LessonDetails } from "./lesson-details";
 import { LessonNav, type NavTarget } from "./lesson-nav";
 import { OfferHint } from "./offer-hint";
+import { LessonRowThumb } from "./lesson-row-thumb";
 import { RealPlayer } from "./real-player";
 
 export type RealCourseInfo = {
@@ -250,14 +251,14 @@ export function RealCourseExperience({
                         data-testid="lesson-row"
                         data-locked={isLocked}
                         className={cn(
-                          "flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-2xl px-3.5 py-3 text-left transition-colors",
+                          "flex min-h-14 w-full cursor-pointer items-center gap-2.5 rounded-2xl px-2.5 py-2.5 text-left transition-colors",
                           isCurrent ? "bg-brand-50" : "hover:bg-mist",
                         )}
                       >
                         <span
                           aria-hidden
                           className={cn(
-                            "grid size-8 shrink-0 place-items-center rounded-full text-xs font-bold",
+                            "grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-bold",
                             isDone
                               ? "bg-success-50 text-success"
                               : isCurrent
@@ -266,15 +267,14 @@ export function RealCourseExperience({
                           )}
                         >
                           {isDone ? (
-                            <Check className="size-4" strokeWidth={3} />
-                          ) : isLocked ? (
-                            <Lock className="size-3.5" />
+                            <Check className="size-3.5" strokeWidth={3} />
                           ) : isCurrent ? (
-                            <Play className="size-3.5 fill-current" />
+                            <Play className="size-3 fill-current" />
                           ) : (
                             i + 1
                           )}
                         </span>
+                        <LessonRowThumb url={l.thumbnailUrl} durationSec={l.durationSec} locked={isLocked} />
                         <span className="min-w-0 flex-1">
                           <span className="block text-[15px] leading-snug font-semibold text-ink">{l.title}</span>
                           <span className="block text-[13px] text-muted">
@@ -285,7 +285,6 @@ export function RealCourseExperience({
                                 : isDone
                                   ? "Completed"
                                   : "Video"}
-                            {l.durationSec ? ` · ${formatClock(l.durationSec)}` : ""}
                           </span>
                         </span>
                       </button>

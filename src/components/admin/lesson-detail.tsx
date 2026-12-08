@@ -21,6 +21,7 @@ import { ERROR_TEXT } from "./lesson-errors";
 import { LessonThumb } from "./lesson-thumb";
 import { ResourceList } from "./resource-list";
 import { SkillChips } from "./skill-chips";
+import { LessonThumbnailControl } from "./thumbnail-control";
 import { useLessonDraft } from "./use-lesson-draft";
 import { useRun } from "./use-run";
 import { VideoUploader } from "./video-uploader";
@@ -361,6 +362,7 @@ export function LessonDetail({
               )}
             </div>
           </div>
+          <LessonThumbnailControl lesson={lesson} />
           <div className="flex flex-wrap items-start gap-2">
             {hasVideo ? (
               <VideoUploader lessonId={lesson.id} hasVideo />

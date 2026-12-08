@@ -1,0 +1,1 @@
+ALTER TABLE "lessons" ADD COLUMN "custom_thumbnail_key" text;

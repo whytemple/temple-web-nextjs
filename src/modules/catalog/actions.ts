@@ -51,6 +51,12 @@ export const startCoverUploadAction = async (input: unknown) =>
 export const completeCoverUploadAction = async (input: unknown) =>
   adminAction("completeCoverUpload", () => catalog.completeCoverUpload(input));
 export const removeCoverAction = async (input: unknown) => adminAction("removeCover", () => catalog.removeCover(input));
+export const startLessonThumbnailUploadAction = async (input: unknown) =>
+  adminAction("startLessonThumbnailUpload", () => catalog.startLessonThumbnailUpload(input));
+export const completeLessonThumbnailUploadAction = async (input: unknown) =>
+  adminAction("completeLessonThumbnailUpload", (actor) => catalog.completeLessonThumbnailUpload(input, actor));
+export const resetLessonThumbnailAction = async (input: unknown) =>
+  adminAction("resetLessonThumbnail", (actor) => catalog.resetLessonThumbnail(input, actor));
 export const createLessonAction = async (input: unknown) =>
   adminAction("createLesson", () => catalog.createLesson(input));
 export const updateLessonAction = async (input: unknown) =>

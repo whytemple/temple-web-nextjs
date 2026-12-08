@@ -11,6 +11,8 @@ export const AUDIT_ACTIONS = [
   "lesson_deleted_forever",
   "video_replaced", // a new upload became the live video
   "video_made_live", // a previous version was made live again
+  "thumbnail_changed", // the admin chose their own lesson thumbnail
+  "thumbnail_reset", // the admin went back to the frame captured from the video
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

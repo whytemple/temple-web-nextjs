@@ -38,6 +38,13 @@ export const updateLessonInput = z.object({
   isPreview: z.boolean().optional(),
 });
 export const lessonIdInput = z.object({ lessonId });
+// The type and size are checked by validateThumbnail (thumbnail-rules.ts); this only stops absurd input.
+export const startLessonThumbnailInput = z.object({
+  lessonId,
+  contentType: z.string().max(200),
+  sizeBytes: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER),
+});
+export const completeLessonThumbnailInput = z.object({ lessonId, key: z.string().min(1).max(300) });
 
 export const resourceId = z.uuid();
 export const resourceTitle = z.string().trim().min(1).max(RESOURCE_TITLE_MAX);

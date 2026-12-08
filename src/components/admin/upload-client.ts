@@ -3,11 +3,14 @@
 // progress), then tell the server it is done so it can check the file.
 import {
   completeCoverUploadAction,
+  completeLessonThumbnailUploadAction,
   completeResourceUploadAction,
   deleteResourceAction,
   startCoverUploadAction,
+  startLessonThumbnailUploadAction,
   startResourceUploadAction,
 } from "@/modules/catalog/actions";
+import { imageToThumbnail } from "./thumbnail-capture";
 import { COVER_MAX_BYTES, validateCoverFile } from "@/modules/catalog/cover-rules";
 import { validateResourceFile } from "@/modules/catalog/resources";
 import type { CatalogErrorCode } from "@/modules/catalog/types";
@@ -137,5 +140,52 @@ export async function uploadCoverFile(input: {
     return done.ok ? { ok: true } : { ok: false, message: COVER_ERROR[done.code] ?? COVER_ERROR.unavailable! };
   } catch {
     return { ok: false, message: COVER_ERROR.unavailable! };
+  }
+}
+
+const THUMBNAIL_ERROR: Partial<Record<CatalogErrorCode, string>> = {
+  invalid_input: "This image cannot be used.",
+  file_type_not_allowed: "Use a PNG, JPG or WebP image.",
+  file_too_large: "The picture is too big. Choose a smaller one.",
+  not_found: "This lesson no longer exists. Refresh the page.",
+  upload_failed: "The picture did not arrive intact. Try again.",
+  unavailable: "Something went wrong on our side. Try again in a moment.",
+};
+
+/**
+ * Uploads a picture as a lesson's thumbnail. The browser first crops it to 16:9 and shrinks it (so any normal photo
+ * fits), then the same three steps as a cover. The thumbnail only changes when the server has seen the file, so a
+ * failure leaves the current one as it was. Never throws: a problem comes back in plain words.
+ */
+export async function uploadLessonThumbnail(input: {
+  lessonId: string;
+  file: File;
+  onProgress: (fraction: number) => void;
+}): Promise<{ ok: true } | { ok: false; message: string }> {
+  const { lessonId, file, onProgress } = input;
+  try {
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+      return { ok: false, message: THUMBNAIL_ERROR.file_type_not_allowed! };
+    }
+    const picture = await imageToThumbnail(file);
+    if (!picture) return { ok: false, message: "This picture could not be read. Try a different one." };
+    const start = await startLessonThumbnailUploadAction({
+      lessonId,
+      contentType: picture.type,
+      sizeBytes: picture.size,
+    });
+    if (!start.ok) return { ok: false, message: THUMBNAIL_ERROR[start.code] ?? THUMBNAIL_ERROR.unavailable! };
+
+    let sent = false;
+    for (let n = 1; n <= MAX_ATTEMPTS && !sent; n++) {
+      sent = await putWithProgress(start.uploadUrl, picture, start.contentType, onProgress);
+      if (!sent && n < MAX_ATTEMPTS) await new Promise((r) => setTimeout(r, 1000 * n));
+    }
+    if (!sent) return { ok: false, message: "The upload did not go through. Check the connection and try again." };
+
+    const done = await completeLessonThumbnailUploadAction({ lessonId, key: start.key });
+    return done.ok ? { ok: true } : { ok: false, message: THUMBNAIL_ERROR[done.code] ?? THUMBNAIL_ERROR.unavailable! };
+  } catch {
+    return { ok: false, message: THUMBNAIL_ERROR.unavailable! };
   }
 }

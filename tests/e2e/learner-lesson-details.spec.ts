@@ -157,6 +157,21 @@ test.describe("learner page: lesson description, skills and files", () => {
     await expect(tabs.getByTestId("course-description")).toBeVisible();
   });
 
+  test("every lesson row shows a thumbnail, like a playlist; a locked lesson's is dimmed with a lock", async ({
+    page,
+  }) => {
+    await page.goto(`/learn/${COURSE}`);
+    const rows = page.getByTestId("lesson-row");
+    await expect(rows.first()).toBeVisible();
+    const count = await rows.count();
+    expect(count).toBeGreaterThan(1);
+    await expect(page.getByTestId("lesson-row-thumb")).toHaveCount(count);
+    // The seeded lessons have no picture yet, so the tile shows its play icon; the paid lesson is locked for a visitor.
+    await expect(row(page, "E2E learner paid").getByTestId("lesson-row-thumb")).toBeVisible();
+    await expect(row(page, "E2E learner paid")).toHaveAttribute("data-locked", "true");
+    await expect(row(page, "E2E learner free two")).toHaveAttribute("data-locked", "false");
+  });
+
   test("the previous/next bar shows titles, dims the ends and marks a locked next lesson", async ({ page }) => {
     await page.goto(`/learn/${COURSE}`);
     const nav = page.getByTestId("lesson-nav");

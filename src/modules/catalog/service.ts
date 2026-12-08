@@ -44,6 +44,7 @@ export {
   startVideoUpload,
   updateLesson,
 } from "./lessons";
+export { completeLessonThumbnailUpload, resetLessonThumbnail, startLessonThumbnailUpload } from "./lesson-thumbnail";
 export { listAudit, type AuditAction, type AuditEntry } from "./audit";
 export { getCourseContent, setCourseContent } from "./course-content";
 // Real courses and the read layer for both kinds (docs/specs/add-course.md).

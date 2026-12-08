@@ -42,9 +42,14 @@ export type LessonView = {
   skills: string[];
   /** True for a lesson that has no description or no skill yet (made before those became required). */
   needsContent: boolean;
-  // Admin-only extras (docs/specs/admin-redesign.md). Learner lists always carry the empty values: null, null, 0, 0.
-  /** A signed 1-hour link to the live video's thumbnail, or null (no thumbnail: the page shows a placeholder). */
+  /**
+   * A signed 1-hour link to the lesson's thumbnail (the picture the admin chose, else the frame captured from the live
+   * video), or null (the page shows a placeholder). Learners get it too (the lesson list shows pictures).
+   */
   thumbnailUrl: string | null;
+  // Admin-only extras (docs/specs/admin-redesign.md). Learner lists always carry the empty values: null, 0, 0, 0, false.
+  /** True when `thumbnailUrl` is a picture the admin chose (so "Use video frame" has something to reset). */
+  hasCustomThumbnail: boolean;
   /** ISO: when the last previous video of this lesson is erased (latest `replaced_at` + 7 days, files still there). */
   olderVideoUntil: string | null;
   /** Ready uploads that are not live, counted the way the Previous versions dialog lists them (expired ones too). */

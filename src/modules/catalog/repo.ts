@@ -429,6 +429,7 @@ export async function eraseTrashedLesson(lessonId: string, expectedDeletedAt?: D
         resourceKeys: [
           ...resourceRows.map((r) => r.storageKey),
           ...videoRows.flatMap((v) => (v.thumbnailKey ? [v.thumbnailKey] : [])),
+          ...(lesson.customThumbnailKey ? [lesson.customThumbnailKey] : []),
         ],
       },
     } as const;
@@ -656,6 +657,28 @@ export async function publishCourseRow(slug: string, now: Date): Promise<Publish
  * so two simultaneous replacements each get a different "previous" and no file is forgotten. Undefined when there is
  * no such course.
  */
+/**
+ * Sets (or clears, with null) the lesson's own thumbnail and returns the one it replaced, so the caller can erase that
+ * file later. One transaction with the row locked, so two quick changes cannot both think they replaced the same key.
+ * Undefined when the lesson does not exist or is in Trash.
+ */
+export async function setLessonThumbnail(
+  lessonId: string,
+  key: string | null,
+  now: Date,
+): Promise<{ previous: string | null; courseSlug: string } | undefined> {
+  return db.transaction(async (tx) => {
+    const [row] = await tx
+      .select({ key: lessons.customThumbnailKey, courseSlug: lessons.courseSlug, deletedAt: lessons.deletedAt })
+      .from(lessons)
+      .where(eq(lessons.id, lessonId))
+      .for("update");
+    if (!row || row.deletedAt !== null) return undefined;
+    await tx.update(lessons).set({ customThumbnailKey: key, updatedAt: now }).where(eq(lessons.id, lessonId));
+    return { previous: row.key, courseSlug: row.courseSlug };
+  });
+}
+
 export async function setCourseCover(
   slug: string,
   coverKey: string | null,
