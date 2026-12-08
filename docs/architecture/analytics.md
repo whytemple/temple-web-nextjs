@@ -110,7 +110,7 @@ The page is added by the server, so one id can sit on several pages (`course_buy
 
 ### Adding things
 
-- **A button:** add an id to `CTA_IDS` in [`src/lib/analytics-names.ts`](../../src/lib/analytics-names.ts), then spread it on the element: `<ButtonLink {...cta("home_hero_start")} …>`. Works in server and client components. Add it to the table above.
+- **A button:** add an id to `CTA_IDS` in [`src/lib/analytics-names.ts`](../../src/lib/analytics-names.ts), then spread it on the element: `<ButtonLink {...cta("home_hero_start")} …>`. Works in server and client components. Add it to the table above. In Mixpanel, add it to the exclusions on the CTA step of F4, F5 and F6 (unless it is a quiz-start or buy button), or it will be counted there (see *Funnels to build*).
 - **A page:** add its route to `pageFor()` in the same file (and a test).
 - **A server event:** add it to `EventMap` in [`src/integrations/analytics/types.ts`](../../src/integrations/analytics/types.ts) (codes, counts and ids only), call `trackEvent(name, props)` from `@/modules/auth/service` (pass `{ userId }` only for a verified learner the request cannot show), and add it to the catalogue above and to [requirements/architecture.md](../requirements/architecture.md#analytics-events).
 
@@ -118,12 +118,14 @@ The page is added by the server, so one id can sit on several pages (`course_buy
 
 All in Mixpanel *Funnels*, counting **unique users**. "Any of" means one step with several CTA ids (*filter: `cta` is any of …*).
 
+On the "Launch" board (test project), "any of" is built as *`cta` does not equal* each of the **other** ids in `CTA_IDS`: the Mixpanel MCP takes one value per filter, and the plan has no custom properties. Filters on one step are ANDed, and the server accepts only `CTA_IDS`, so the result is exact. The catch: a new id passes those steps until it is excluded (see *Adding things*). Swapping in a single "is any of" filter in the Mixpanel UI removes the catch. Where two breakdowns are listed, the board uses the first; the card says which to switch to.
+
 | # | Funnel | Steps | Window | Break down by | Answers |
 |---|---|---|---|---|---|
 | F1 | **Visit to report** (the main one) | `page_viewed` → `chat_started` → `chat_completed` → `report_viewed` | 7 days | `trafficSource` (step 1), `deviceType` | Of the people who come, how many get a report, and from which source |
 | F2 | **Quiz drop-off by part** | `chat_started` → `chat_stage_completed` (stage = basics) → … (ocean) → … (riasec) → `chat_completed` | 7 days | `deviceType` | Which part of the quiz loses people |
 | F3 | **Report gate** | `report_gate_shown` → `otp_sent` (result = ok) → `otp_verified` (result = ok) → `report_viewed` | 1 day | `$os` | How many guests unlock their report; OTP or SMS trouble shows as a drop between steps 2 and 3 |
-| F4 | **Home CTA to quiz** | `page_viewed` (page = home) → `cta_clicked` (cta any of `home_hero_start`, `home_chat_start`, `home_chat_reply`, `home_faq_ask`, `home_closing_start`, `nav_discover`) → `guest_started` → `chat_started` | 1 day | `cta` (step 2) | Which home button starts the most quizzes |
+| F4 | **Home CTA to quiz** | `page_viewed` (page = home) → `cta_clicked` (page = home, cta any of `home_hero_start`, `home_chat_start`, `home_chat_reply`, `home_faq_ask`, `home_closing_start`, `nav_discover`) → `guest_started` → `chat_started` | 1 day | `cta` (step 2) | Which home button starts the most quizzes |
 | F5 | **Report to purchase** | `report_viewed` → `page_viewed` (page = course) → `cta_clicked` (cta any of `course_buy`, `course_unlock`, `bundle_buy`, `player_buy`) → `checkout_started` → `payment_succeeded` | 14 days | `coursesSuggested` (step 1) | Does the report sell courses |
 | F6 | **Course page to purchase** | `page_viewed` (page = course) → `cta_clicked` (buy ids as F5) → `checkout_started` → `payment_succeeded` | 1 day | `courseId` (step 1), `visitorType` | Which course pages convert; logged-out vs logged-in buyers |
 | F7 | **Checkout** | `checkout_started` → `payment_succeeded` | 1 day | `discount`, `productId` | Payment success rate; `payment_failed` by `gatewayResult` explains the gap (see I12) |
@@ -158,6 +160,8 @@ Also worth a funnel once there is traffic: `page_viewed` (page = course) → `pr
 ## Board layout
 
 One board, **"Launch"**, top to bottom: **Acquisition** (I1, I2, I3, F1) · **Career discovery** (F2, I7, I8, I9, I10, F3, I11) · **Report and leads** (F8, I15, F4, I5, I6) · **Sales** (F5, F6, F7, I13, I14, I12, I4, I17) · **Learning** (F9, I16, I18). Add the event descriptions above to Mixpanel's *Lexicon* so the team sees them next to each event.
+
+On the board, I12 and I18 are two cards each, because a breakdown applies to every event in a report: *I12 OTP results* / *I12 Payment failures*, and *I18 Visitor retention* / *I18 Buyers who keep learning*. I7 plots its two counts as formulas, because a report with a formula shows only formulas. I8 uses buckets of 1 so each message number gets its own bar (the default groups them in twos).
 
 ## Known gaps
 
