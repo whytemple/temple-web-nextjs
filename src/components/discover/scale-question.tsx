@@ -5,7 +5,6 @@ import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import { cn } from "@/lib/format";
 import type { NextStep, StageProgress } from "@/modules/chat/types";
-import { AiBubble } from "./chat-bubbles";
 
 type QuestionStep = Extract<NextStep, { kind: "question" }>;
 
@@ -16,7 +15,6 @@ type QuestionStep = Extract<NextStep, { kind: "question" }>;
 export function ScaleQuestion({
   step,
   stage,
-  ack,
   error,
   pending,
   onChoose,
@@ -24,7 +22,6 @@ export function ScaleQuestion({
   step: QuestionStep;
   /** The part this question belongs to, for "Question 5 of 10". */
   stage: StageProgress;
-  ack: string | null;
   error: string | null;
   pending: boolean;
   onChoose: (value: number) => void;
@@ -63,11 +60,6 @@ export function ScaleQuestion({
 
   return (
     <div>
-      {ack && (
-        <div className="mb-4">
-          <AiBubble>{ack}</AiBubble>
-        </div>
-      )}
       <div className="relative overflow-hidden rounded-[28px] border border-line bg-white sm:rounded-[32px]">
         <AnimatePresence mode="wait" initial={false}>
           <m.div
@@ -76,7 +68,7 @@ export function ScaleQuestion({
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -40 }}
             transition={{ duration: 0.28, ease: "easeOut" }}
-            className="px-5 py-8 sm:px-12 sm:py-14"
+            className="flex min-h-88 flex-col px-5 py-8 sm:min-h-100 sm:px-12 sm:py-14"
           >
             <p className="text-[13px] font-semibold text-brand-700">
               {stage.label} · question {stage.answered + 1}
@@ -91,42 +83,42 @@ export function ScaleQuestion({
             </h2>
             <p className="mt-3 text-[15px] text-body">{step.scale.prompt}</p>
 
-            <div
-              className="mt-8 flex max-w-130 justify-between gap-2 sm:mt-10 sm:gap-4"
-              role="group"
-              aria-label={step.scale.prompt}
-            >
-              {labels.map((label, i) => {
-                const value = i + 1;
-                const on = selected === value;
-                return (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={on}
-                    aria-label={label}
-                    disabled={pending}
-                    data-testid={`scale-${value}`}
-                    onClick={() => choose(value)}
-                    className={cn(
-                      "grid size-12 place-items-center rounded-full border-[1.5px] font-display text-lg transition-all duration-200 disabled:opacity-60 motion-reduce:transition-none sm:size-16",
-                      on
-                        ? "scale-110 border-brand-600 bg-brand-600 text-white ring-8 ring-brand-600/15"
-                        : "border-line-strong bg-white text-ink hover:border-brand-600",
-                    )}
-                  >
-                    {value}
-                  </button>
-                );
-              })}
-            </div>
+            <div className="mt-auto pt-8 sm:pt-10">
+              <div
+                className="flex max-w-130 justify-between gap-2 sm:gap-4"
+                role="group"
+                aria-label={step.scale.prompt}
+              >
+                {labels.map((label, i) => {
+                  const value = i + 1;
+                  const on = selected === value;
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={on}
+                      aria-label={label}
+                      disabled={pending}
+                      data-testid={`scale-${value}`}
+                      onClick={() => choose(value)}
+                      className={cn(
+                        "grid size-12 place-items-center rounded-full border-[1.5px] font-display text-lg transition-all duration-200 disabled:opacity-60 motion-reduce:transition-none sm:size-16",
+                        on
+                          ? "scale-110 border-brand-600 bg-brand-600 text-white ring-8 ring-brand-600/15"
+                          : "border-line-strong bg-white text-ink hover:border-brand-600",
+                      )}
+                    >
+                      {value}
+                    </button>
+                  );
+                })}
+              </div>
 
-            <div className="mt-3 flex max-w-130 justify-between gap-3 text-[13px] text-muted">
-              <span>{labels[0]}</span>
-              <span className="hidden text-center sm:inline">
-                {selected ? labels[selected - 1] : `Tap or press 1–${labels.length}`}
-              </span>
-              <span className="text-right">{labels[labels.length - 1]}</span>
+              <div className="mt-3 flex max-w-130 justify-between gap-3 text-[13px] text-muted">
+                <span>{labels[0]}</span>
+                <span className="hidden text-center sm:inline">{`Tap or press 1–${labels.length}`}</span>
+                <span className="text-right">{labels[labels.length - 1]}</span>
+              </div>
             </div>
             {error && (
               <p role="alert" className="mt-6 text-sm font-medium text-danger">

@@ -82,7 +82,7 @@ async function Discover() {
       key={started.attemptId}
       attemptId={started.attemptId}
       initial={started.next}
-      home={started.home}
+      transcript={started.transcript}
       resume={offer.kind === "offer" ? { answered: offer.answered, total: offer.total } : undefined}
     />
   );

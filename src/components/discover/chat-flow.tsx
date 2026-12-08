@@ -13,15 +13,22 @@ import {
 } from "@/modules/chat/actions";
 import { takeHomeAnswer } from "@/components/home/home-answer";
 import type { ResultView } from "@/modules/chat/types";
-import type { ChatErrorCode, HomeAnswered, NextStep, Progress, StageId } from "@/modules/chat/types";
-import { ChatCard, type AnsweredStep } from "./chat-card";
+import type { ChatErrorCode, NextStep, Progress, StageId, TranscriptItem } from "@/modules/chat/types";
+import { ChatCard } from "./chat-card";
 import { chatMessage } from "./chat-messages";
 import { HelplineLink } from "./helpline-link";
 import { QuizRail } from "./quiz-rail";
 import { QuizStepper } from "./quiz-stepper";
 import { ScaleQuestion } from "./scale-question";
 import { StageHeader } from "./stage-header";
-import { FinishingScreen, ResultPlaceholder, ResumeScreen, RetryScreen, StopScreen } from "./status-screens";
+import {
+  AlreadyTakenScreen,
+  FinishingScreen,
+  ResumeScreen,
+  RetryScreen,
+  StageTransition,
+  StopScreen,
+} from "./status-screens";
 
 type View =
   | { type: "step"; step: NextStep }
@@ -30,6 +37,10 @@ type View =
   | { type: "resume"; answered: number; total: number }
   | { type: "retry"; stage: string }
   | { type: "stopped"; waitSec: number };
+
+/** How long the "building your report" screen stays up at least (shorter when the learner asked for less motion). */
+const FINISHING_MIN_MS = 5000;
+const FINISHING_MIN_REDUCED_MS = 1500;
 
 /** The same progress with every question counted as answered (for the finishing and saved-result screens). */
 const asComplete = (progress: Progress): Progress => ({
@@ -54,7 +65,7 @@ export function ChatFlow({
   initial,
   finished,
   resume,
-  home,
+  transcript,
 }: {
   attemptId: string;
   initial: NextStep;
@@ -62,8 +73,8 @@ export function ChatFlow({
   finished?: ResultView;
   /** Set for a returning learner with an unfinished quiz (D75): ask "Continue or start again" before the quiz. */
   resume?: { answered: number; total: number };
-  /** The home question's saved answer, for a quiz already under way: shown as an answered step with Change. */
-  home?: HomeAnswered;
+  /** What was already asked and answered in the chat (from the server), so a reload shows the same thread. */
+  transcript?: TranscriptItem[];
 }) {
   const router = useRouter();
   const [attemptId, setAttemptId] = useState(initialAttemptId);
@@ -79,10 +90,12 @@ export function ChatFlow({
   );
   // The last progress the server sent, so the step bar stays on screen during finishing and the saved result.
   const [progress, setProgress] = useState<Progress | null>(finished ? null : initial.progress);
-  const [ack, setAck] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // The Home answer the server just saved: shown above the next question with a Change link, until the next answer.
-  const [homeAnswered, setHomeAnswered] = useState<HomeAnswered | null>(home ?? null);
+  // The chat so far (answered tap questions and the name, with the guide's replies). The server builds it, so a reload
+  // or a return to the chat shows the same thread; every answer replaces it with the server's newer one.
+  const [thread, setThread] = useState<TranscriptItem[]>(transcript ?? []);
+  // The parts whose short opening screen has already been shown (it is shown once per part, when the part begins).
+  const [introduced, setIntroduced] = useState<string[]>([]);
   // While a Home answer is being sent, the card keeps "typing" instead of showing a question that is about to change.
   // Optimistic: true only while that one action runs, back to false on its own when it ends (however it ends).
   const [homeApplying, setHomeApplying] = useOptimistic(false);
@@ -110,8 +123,17 @@ export function ChatFlow({
     });
   };
 
+  /** True when this page was already reloaded by `resync` in the last 15 seconds (a guard against a reload loop). */
+  const reloadedJustNow = () => {
+    const last = Number(sessionStorage.getItem("chat-resync-at") ?? 0);
+    return Date.now() - last < 15_000;
+  };
+
   /** The page is out of date (for example the attempt ended in another tab): reload so the server decides what is next. */
-  const resync = () => window.location.reload();
+  const resync = () => {
+    sessionStorage.setItem("chat-resync-at", String(Date.now()));
+    window.location.reload();
+  };
 
   const fail = (code: ChatErrorCode, retryAfterSec?: number) => {
     if (code === "not_found" || code === "attempt_closed") return resync();
@@ -122,12 +144,24 @@ export function ChatFlow({
 
   /** Scores the attempt. State changes come after the server answers, never while rendering. */
   const finishNow = async (id: string) => {
+    const startedAt = Date.now();
     const res = await finishAttempt({ attemptId: id });
-    // The report opens on its own (E4-S11). The finishing screen stays up until the report page replaces it.
-    if (res.ok) return router.replace("/discover/report");
+    if (res.ok) {
+      // Scoring is quick, but a screen that flashes by in half a second looks like a glitch and cannot be read. Keep it
+      // up for a few seconds in all cases (a visitor without a phone number then sees the phone popup on the report page).
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const minMs = reduce ? FINISHING_MIN_REDUCED_MS : FINISHING_MIN_MS;
+      await new Promise((resolve) => setTimeout(resolve, Math.max(0, minMs - (Date.now() - startedAt))));
+      // The report opens on its own (E4-S11). The finishing screen stays up until the report page replaces it.
+      return router.replace("/discover/report");
+    }
     if (res.code === "stage_invalid" && res.stage) return setView({ type: "retry", stage: res.stage });
-    // Missing answers or an out-of-date page: the server knows where the learner is, so reload.
-    if (res.code === "incomplete" || res.code === "not_found" || res.code === "attempt_closed") return resync();
+    // Missing answers or an out-of-date page: the server knows where the learner is, so reload. Only once in a row:
+    // if the reload lands here again, a second reload would spin for ever, so show the error and a retry instead.
+    if (res.code === "incomplete" || res.code === "not_found" || res.code === "attempt_closed") {
+      if (!reloadedJustNow()) return resync();
+      return setView({ type: "finishing", error: chatMessage("unknown") });
+    }
     setView({ type: "finishing", error: chatMessage(res.code, retryAfter(res)) });
   };
 
@@ -161,8 +195,7 @@ export function ChatFlow({
     // Not applied: the quiz already has answers. The page already shows them, so there is nothing to say.
     if (!res.applied) return false;
     // Label, reply and the Change step all come from the attempt's own question set (what was stored).
-    setHomeAnswered(res.home);
-    setAck(res.home.acknowledgement || null);
+    setThread(res.transcript);
     await goTo(res.next, id);
     return true;
   };
@@ -183,13 +216,13 @@ export function ChatFlow({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const answer = (questionId: string, value: number, kind: "basics" | "question") =>
+  const answer = (questionId: string, value: number) =>
     run(async () => {
       const res = await submitAnswer({ attemptId, questionId, value });
       if (!res.ok) return fail(res.code, retryAfter(res));
-      setHomeAnswered(null);
-      // Mira's reply to a tap question shows above the next card; replies to scale answers would only make the card jump.
-      setAck(kind === "basics" ? res.acknowledgement || null : null);
+      setThread(res.transcript);
+      // Mira's reply to a tap question is already in the thread. Nothing is shown above a scored question: a line that
+      // appears and disappears would make the card (and everything under it) jump.
       await goTo(res.next, attemptId);
     });
 
@@ -197,8 +230,7 @@ export function ChatFlow({
     run(async () => {
       const res = await submitName({ attemptId, name });
       if (res.ok) {
-        setHomeAnswered(null);
-        setAck(null);
+        setThread(res.transcript);
         return goTo(res.next, attemptId);
       }
       if (res.code === "name_blocked") return setView({ type: "stopped", waitSec: retryAfter(res) ?? 0 });
@@ -209,7 +241,6 @@ export function ChatFlow({
     run(async () => {
       const res = await retryStage({ attemptId, stage });
       if (!res.ok) return fail(res.code, retryAfter(res));
-      setAck(null);
       await goTo(res.next, attemptId);
     });
 
@@ -219,7 +250,7 @@ export function ChatFlow({
       const res = await retake();
       if (!res.ok) return fail(res.code, retryAfter(res));
       setAttemptId(res.attemptId);
-      setAck(null);
+      setThread(res.transcript);
       if (!res.resumed && (await applyKept(res.attemptId))) return;
       await goTo(res.next, res.attemptId);
     });
@@ -233,32 +264,42 @@ export function ChatFlow({
       const res = await restartAttempt({ attemptId });
       if (!res.ok) return fail(res.code, retryAfter(res));
       setAttemptId(res.attemptId);
-      setAck(null);
+      setThread(res.transcript);
       if (!res.resumed && (await applyKept(res.attemptId))) return;
       await goTo(res.next, res.attemptId);
     });
 
   /**
-   * "Change" on the Home answer: show the step the server sent for asking it again (nothing is built here); the new
-   * tap goes through submitAnswer like any other.
+   * "Change" on an answer the server marked as changeable (the Home question): show the step the server sent for asking
+   * it again (nothing is built here); the thread stops before it, and the new tap goes through submitAnswer like any other.
    */
-  const changeHomeAnswer = () => {
-    if (!homeAnswered || busy.current) return;
-    setHomeAnswered(null);
-    setAck(null);
+  const changeAnswer = (item: TranscriptItem) => {
+    if (!item.change || busy.current) return;
+    setThread((current) =>
+      current.slice(
+        0,
+        Math.max(
+          0,
+          current.findIndex((entry) => entry.id === item.id),
+        ),
+      ),
+    );
     setError(null);
-    setView({ type: "step", step: homeAnswered.change });
+    setView({ type: "step", step: item.change });
   };
 
   const step = view.type === "step" ? view.step : null;
-  const answered: AnsweredStep | null = homeAnswered
-    ? { prompt: homeAnswered.prompt, label: homeAnswered.label, onChange: changeHomeAnswer }
-    : null;
   const finishing = view.type === "finishing" || view.type === "finished";
   const shown = progress && finishing ? asComplete(progress) : progress;
   const stageId = step ? stageOf(step) : null;
   const stageIndex = shown && stageId ? shown.stages.findIndex((stage) => stage.id === stageId) : -1;
   const stage = shown && stageIndex >= 0 ? shown.stages[stageIndex]! : null;
+  // A part that has just begun opens with a short transition screen, before its first question.
+  const intro =
+    step?.kind === "question" && stage && stage.answered === 0 && stage.intro && !introduced.includes(stage.id)
+      ? stage
+      : null;
+  const chatStep = step && (step.kind === "name" || step.kind === "basics") ? step : null;
 
   return (
     <div>
@@ -266,32 +307,38 @@ export function ChatFlow({
       <div className="mx-auto flex max-w-310 items-start gap-6 px-4.5 pt-6 pb-16 sm:px-6 sm:pt-8 sm:pb-24 lg:px-12">
         {shown && step && <QuizRail progress={shown} />}
         <div className="mx-auto w-full max-w-3xl min-w-0 flex-1">
-          {shown && stage && step?.kind === "question" && (
+          {shown && stage && step?.kind === "question" && !intro && (
             <StageHeader stage={stage} index={stageIndex} count={shown.stages.length} />
           )}
 
-          {step && (step.kind === "name" || step.kind === "basics") && (
+          {chatStep && (
             <ChatCard
-              key={step.id}
-              step={step}
+              step={chatStep}
+              thread={thread}
               meta={shown && stage ? `Part ${stageIndex + 1} of ${shown.stages.length} · ${stage.title}` : ""}
-              ack={ack}
-              answered={answered}
               hold={homeApplying}
               error={error}
               pending={pending}
               onName={sendName}
-              onChoose={(index) => answer(step.id, index, "basics")}
+              onChoose={(index) => answer(chatStep.id, index)}
+              onChange={changeAnswer}
             />
           )}
-          {step && step.kind === "question" && stage && (
+          {intro && (
+            <StageTransition
+              key={intro.id}
+              text={intro.intro}
+              meta={`Part ${stageIndex + 1} of ${shown?.stages.length ?? 0} · ${intro.title}`}
+              onDone={() => setIntroduced((done) => [...done, intro.id])}
+            />
+          )}
+          {step && step.kind === "question" && stage && !intro && (
             <ScaleQuestion
               step={step}
               stage={stage}
-              ack={ack}
               error={error}
               pending={pending}
-              onChoose={(value) => answer(step.id, value, "question")}
+              onChoose={(value) => answer(step.id, value)}
             />
           )}
           {view.type === "finishing" && (
@@ -319,7 +366,7 @@ export function ChatFlow({
             <StopScreen waitSec={view.waitSec} pending={pending} error={error} onRestart={startOver} />
           )}
           {view.type === "finished" && (
-            <ResultPlaceholder result={view.result} pending={pending} error={error} onRetake={startOver} />
+            <AlreadyTakenScreen result={view.result} pending={pending} error={error} onRetake={startOver} />
           )}
 
           {view.type !== "stopped" && <HelplineLink className="mt-6 justify-center" />}

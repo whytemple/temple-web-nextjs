@@ -60,7 +60,8 @@ async function answerWith(page: Page, button: Locator) {
     .getByTestId("finishing")
     .or(page.getByTestId("result"))
     .or(page.getByTestId("report"))
-    .or(page.getByTestId("retry"));
+    .or(page.getByTestId("retry"))
+    .or(page.getByTestId("stage-transition")); // a new part opens with a short screen that moves on by itself
   const moved = beforeQuestion
     ? questionText.filter({ hasNotText: exact(beforeQuestion) })
     : progress.filter({ hasNotText: exact(beforeProgress) });
@@ -82,19 +83,24 @@ async function sendName(page: Page, name: string) {
   await page.getByTestId("name-send").click();
 }
 
+/** A new part of the quiz opens with a short screen that moves on by itself: wait for the question behind it. */
+async function passIntro(page: Page) {
+  await expect(page.getByTestId("question-text")).toBeVisible({ timeout: 15_000 });
+}
+
 /** Name and the remaining tap questions (status came first), ending on the first scored question. */
 async function finishBasics(page: Page, name = "Asha") {
   await sendName(page, name);
   for (let i = 0; i < basicsCount - 1; i++) {
     await answerWith(page, page.getByTestId("choice-0"));
   }
-  await expect(page.getByTestId("question-text")).toBeVisible();
+  await passIntro(page);
 }
 
 /** Answers `count` scored questions; value(i) gives the i-th answer (0-based within this call). */
 async function answerScored(page: Page, count: number, value: (i: number) => number) {
   for (let i = 0; i < count; i++) {
-    await expect(page.getByTestId("question-text")).toBeVisible();
+    await passIntro(page);
     await expect(page.getByTestId("helpline")).toBeVisible();
     await answerWith(page, page.getByTestId(`scale-${value(i)}`));
   }
@@ -120,6 +126,79 @@ test.describe("chat", () => {
       await expect(page.getByTestId("report")).toBeVisible();
       await expect(page.getByTestId("report").getByTestId("helpline")).toBeVisible();
     });
+  });
+
+  test("the chat keeps what was asked and answered: it stays after a reload, and the thread scrolls", async ({
+    page,
+  }) => {
+    await openChat(page);
+    await answerStatus(page);
+    await sendName(page, "Asha");
+    await expect(page.getByTestId("choice-0")).toBeVisible();
+
+    // The status question and the name are in the thread, in order, with the name answer shown.
+    const thread = page.getByTestId("chat-thread");
+    await expect(thread).toContainText("Asha");
+    const before = await thread.innerText();
+
+    // A reload (or coming back) shows the same thread above the question that is still open.
+    await page.reload();
+    await expect(page.getByTestId("choice-0")).toBeVisible();
+    await expect(thread).toContainText("Asha");
+    for (const line of before.split("\n").filter(Boolean)) await expect(thread).toContainText(line);
+
+    // The thread scrolls inside the card and stays on its newest message (the card never grows past the screen).
+    await answerWith(page, page.getByTestId("choice-0"));
+    const box = await thread.evaluate((el) => ({ top: el.scrollTop, client: el.clientHeight, full: el.scrollHeight }));
+    expect(box.top + box.client).toBeGreaterThanOrEqual(box.full - 2);
+  });
+
+  test("nothing moves between questions: the chat card keeps its height and the footer stays put", async ({ page }) => {
+    await openChat(page);
+    await answerStatus(page);
+    const card = page.getByTestId("chat-thread").locator("xpath=ancestor::section");
+    const helpline = page.getByTestId("helpline");
+    const top = async () => Math.round((await helpline.boundingBox())!.y);
+
+    // Tap questions: a short question, a name box, a row of chips. The card is the same size for all of them.
+    const height = async () => Math.round((await card.boundingBox())!.height);
+    const first = await height();
+    const footer = await top();
+    await sendName(page, "Asha");
+    await expect(page.getByTestId("choice-0")).toBeVisible();
+    expect(await height()).toBe(first);
+    expect(await top()).toBe(footer);
+    await answerWith(page, page.getByTestId("choice-0"));
+    await expect(page.getByTestId("chat-thread")).toBeVisible();
+    expect(await height()).toBe(first);
+
+    // Scored questions: whatever the length of the statement, the card and the footer stay where they were.
+    for (let i = 0; i < basicsCount - 2; i++) await answerWith(page, page.getByTestId("choice-0"));
+    await passIntro(page);
+    const scaleFooter = await top();
+    for (let i = 0; i < 4; i++) {
+      await expect(page.getByTestId("question-text")).toBeVisible();
+      expect(await top()).toBe(scaleFooter);
+      await answerWith(page, page.getByTestId("scale-3"));
+    }
+  });
+
+  test("a new part opens with a short screen that moves on by itself, no button to tap", async ({ page }) => {
+    await openChat(page);
+    await sendName(page, "Asha");
+    for (let i = 0; i < basicsCount - 1; i++) await answerWith(page, page.getByTestId("choice-0"));
+
+    // The guide's pulsing avatar and one line say what comes next; nothing to tap.
+    const transition = page.getByTestId("stage-transition");
+    await expect(transition).toBeVisible();
+    await expect(transition.getByRole("heading")).not.toBeEmpty();
+    await expect(page.getByTestId("chat-thread")).toHaveCount(0);
+    await expect(transition.getByRole("button")).toHaveCount(0);
+
+    // ...then the first question appears on its own.
+    await expect(page.getByTestId("question-text")).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId("stage-header")).toBeVisible();
+    await expect(transition).toHaveCount(0);
   });
 
   test("reloading in the middle shows the same question and progress", async ({ page }) => {

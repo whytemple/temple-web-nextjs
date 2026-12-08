@@ -1,7 +1,6 @@
 "use client";
 
 import * as m from "motion/react-m";
-import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { brand } from "@/config/brand";
@@ -10,6 +9,7 @@ import { retake } from "@/modules/chat/actions";
 import { chatMessage } from "./chat-messages";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { GuideAvatar } from "./chat-bubbles";
+import { formatDate } from "@/lib/format";
 import type { ResultView } from "@/modules/chat/types";
 
 /** Shown while the answers are scored (the prototype's pulsing avatar). */
@@ -22,6 +22,12 @@ export function FinishingScreen({
   pending?: boolean;
   onRetry?: () => void;
 }) {
+  // Scoring takes a second or two. If it takes much longer, say so and offer a way out instead of spinning for ever.
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), 12_000);
+    return () => clearTimeout(timer);
+  }, []);
   return (
     <div className="flex flex-col items-center py-16 text-center" data-testid="finishing" aria-live="polite">
       <div className="relative grid size-40 place-items-center">
@@ -35,9 +41,24 @@ export function FinishingScreen({
         <GuideAvatar className="relative size-16" />
       </div>
       <h1 className="mt-8 font-display text-[28px] font-normal tracking-[-1px] text-ink sm:text-[34px]">
-        Putting your answers together…
+        Building your report…
       </h1>
-      <p className="mt-2 text-body">{brand.guideName} will have your result in a moment.</p>
+      <p className="mt-2 text-body">{brand.guideName} is putting your answers together.</p>
+      {slow && !error && (
+        <div className="mt-5 flex flex-col items-center gap-3" data-testid="finishing-slow">
+          <p className="max-w-sm text-sm text-muted">This is taking longer than usual. Your answers are saved.</p>
+          <div className="flex flex-wrap justify-center gap-2">
+            <ButtonLink href="/discover/report" variant="secondary" size="sm">
+              Open my report
+            </ButtonLink>
+            {onRetry && (
+              <Button size="sm" onClick={onRetry} disabled={pending}>
+                Try again
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
       {error && (
         <>
           <p role="alert" className="mt-4 text-sm font-medium text-danger">
@@ -50,6 +71,47 @@ export function FinishingScreen({
           )}
         </>
       )}
+    </div>
+  );
+}
+
+/**
+ * The short screen between two parts of the quiz: the guide's pulsing avatar and one line saying what comes next. It
+ * moves on by itself (nobody has to tap), after a moment to read the line. The wording comes from the question set.
+ */
+export function StageTransition({
+  text,
+  meta,
+  onDone,
+}: {
+  text: string;
+  /** Which part this is ("Part 2 of 3 · Your personality"). */
+  meta: string;
+  onDone: () => void;
+}) {
+  useEffect(() => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const timer = setTimeout(onDone, reduce ? 1200 : 2600);
+    return () => clearTimeout(timer);
+    // The part is fixed for the life of this screen; only the first `onDone` matters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <div className="flex flex-col items-center py-16 text-center" data-testid="stage-transition" aria-live="polite">
+      <div className="relative grid size-40 place-items-center">
+        <span className="absolute inset-6 animate-pulse-ring rounded-full bg-brand-400/40" />
+        <span className="absolute inset-6 animate-pulse-ring rounded-full bg-sun-400/30 [animation-delay:0.7s]" />
+        <m.span
+          animate={{ rotate: 360 }}
+          transition={{ duration: 6, repeat: Infinity, ease: "linear" }}
+          className="absolute inset-2 rounded-full border-2 border-dashed border-brand-200"
+        />
+        <GuideAvatar className="relative size-16" />
+      </div>
+      <h1 className="mt-8 max-w-xl font-display text-[26px] leading-[1.2] font-normal tracking-[-1px] text-balance text-ink sm:text-[32px]">
+        {text}
+      </h1>
+      <p className="mt-2 text-body">{meta}</p>
     </div>
   );
 }
@@ -231,17 +293,11 @@ export function StopCooldown({ waitSec }: { waitSec: number }) {
   return <StopScreen waitSec={waitSec} pending={pending} error={error} onRestart={start} />;
 }
 
-/** Everything in a result except its bookkeeping fields, so this file never names the parts of the quiz. */
-const BOOKKEEPING = new Set(["attemptId", "setVersion", "completedAt"]);
-function scoresOf(result: ResultView) {
-  return Object.fromEntries(Object.entries(result).filter(([key]) => !BOOKKEEPING.has(key)));
-}
-
 /**
- * TEMPORARY: the real report is built later (docs/specs/chat.md, 4d). Until then this confirms the answers are saved and
- * shows the stored result as plain data so the scoring can be checked by hand.
+ * What /discover shows to a learner who already finished the quiz and has nothing open: the report is one tap away,
+ * and taking the quiz again is a clear but second choice (a new quiz makes a new report).
  */
-export function ResultPlaceholder({
+export function AlreadyTakenScreen({
   result,
   pending,
   error,
@@ -257,34 +313,32 @@ export function ResultPlaceholder({
       className="rounded-[28px] border border-line bg-white p-8 text-center shadow-glow sm:p-12"
       data-testid="result"
     >
-      <div className="mx-auto grid size-16 place-items-center rounded-full bg-success-50">
-        <Check className="size-8 text-success" strokeWidth={2.5} aria-hidden />
+      <div className="flex justify-center">
+        <GuideAvatar className="size-16" />
       </div>
-      <h1 className="mt-5 font-display text-2xl font-normal tracking-[-0.5px] text-ink sm:text-[28px]">
-        Your answers are saved
+      <h1 className="mt-6 font-display text-2xl font-normal tracking-[-0.5px] text-ink sm:text-[28px]">
+        You&apos;ve already taken the quiz
       </h1>
-      <p className="mx-auto mt-2 max-w-md text-body">Your report is ready to read.</p>
-      <div className="mt-6 flex justify-center">
-        <ButtonLink href="/discover/report" data-testid="see-report">
-          See my report
+      <p className="mx-auto mt-2 max-w-md text-body">
+        You finished it on {formatDate(result.completedAt)}. Your report is ready to read, or you can take the quiz
+        again for a fresh one.
+      </p>
+      <div className="mx-auto mt-8 flex max-w-sm flex-col gap-3">
+        <ButtonLink href="/discover/report" size="lg" data-testid="see-report">
+          View my report
         </ButtonLink>
+        <Button variant="secondary" size="lg" onClick={onRetake} disabled={pending} data-testid="retake-button">
+          Take it again
+        </Button>
       </div>
-      <details className="mx-auto mt-6 max-w-md text-left text-sm text-muted">
-        <summary className="cursor-pointer font-semibold">Stored result (temporary, for testing)</summary>
-        <pre className="mt-2 overflow-x-auto rounded-xl bg-mist p-3 text-xs" data-testid="result-json">
-          {JSON.stringify(scoresOf(result), null, 2)}
-        </pre>
-      </details>
+      <p className="mx-auto mt-3 max-w-sm text-[13px] text-muted">
+        Taking it again starts a new quiz. Your current report stays until the new one is ready.
+      </p>
       {error && (
         <p role="alert" className="mt-4 text-sm font-medium text-danger">
           {error}
         </p>
       )}
-      <div className="mt-8 flex justify-center">
-        <Button variant="secondary" onClick={onRetake} disabled={pending} data-testid="retake-button">
-          Take it again
-        </Button>
-      </div>
     </div>
   );
 }

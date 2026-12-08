@@ -90,8 +90,11 @@ test.describe("home", () => {
     // Change asks it again here; a new tap moves on to the name.
     await page.getByTestId("home-answer-change").click();
     await expect(page.getByTestId("choice-0")).toBeVisible();
+    const again = home.options[0]!;
     await page.getByTestId("choice-0").click();
     await expect(page.getByTestId("name-input")).toBeVisible();
-    await expect(page.getByTestId("home-answered")).toHaveCount(0);
+    // The thread keeps the question, now with the new answer (and only that one).
+    await expect(page.getByTestId("home-answered")).toHaveCount(1);
+    await expect(page.getByTestId("home-answered")).toContainText(again.label);
   });
 });
