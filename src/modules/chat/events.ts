@@ -1,17 +1,11 @@
-// Funnel events for the chat (docs/requirements/architecture.md, "Analytics events"). The session id is the attempt id.
-// Properties are stages, counts, seconds and fixed codes only: never a name, an answer value or any text (D18).
-// Analytics is a side effect: it must never slow down, fail or retry the learner's request, so errors are logged
-// (no personal data) and swallowed, and nothing waits for the call.
-import { analytics, type EventMap, type EventName } from "@/integrations/analytics";
-import { logger } from "@/lib/logger";
+// Funnel events for the chat (docs/architecture/analytics.md). Who it is comes from the request (D111: the browser and,
+// once verified, the learner), so callers pass only the event and its codes. Properties are stages, counts, seconds and
+// fixed codes only: never a name, an answer value or any text (D18). Never waits, never throws (auth's trackEvent).
+import type { EventMap, EventName } from "@/integrations/analytics";
+import { trackEvent } from "@/modules/auth/service";
 
-export function trackChat<E extends EventName>(attemptId: string, event: E, props: EventMap[E]): void {
-  const onError = (err: unknown) => logger.warn("analytics event failed", { event, error: err });
-  try {
-    void Promise.resolve(analytics.track(attemptId, event, props)).catch(onError);
-  } catch (err) {
-    onError(err);
-  }
+export function trackChat<E extends EventName>(event: E, props: EventMap[E]): void {
+  trackEvent(event, props);
 }
 
 /** Whole seconds from `from` to `to`, never negative (clocks of two app instances can disagree a little). */

@@ -9,6 +9,7 @@ import type { CourseSummary } from "@/modules/catalog/types";
 import type { CourseLearning } from "@/modules/catalog/service";
 import { useAppState } from "@/lib/store";
 import { CourseCard } from "./course-card";
+import { cta } from "@/lib/analytics-names";
 
 /** How many not-owned courses the "More courses" section shows. */
 const MORE_LIMIT = 4;
@@ -86,7 +87,9 @@ export function MyLearning({
                   aria-label={`${ongoing.course.title} progress`}
                 />
               </div>
-              <ButtonLink href={`/learn/${ongoing.course.slug}`}>Resume</ButtonLink>
+              <ButtonLink {...cta("my_learning_resume")} href={`/learn/${ongoing.course.slug}`}>
+                Resume
+              </ButtonLink>
             </div>
           )}
 
@@ -108,7 +111,9 @@ export function MyLearning({
                 Courses you buy appear here with every lesson unlocked. Each course lets you preview its first lessons
                 for free.
               </p>
-              <ButtonLink href="/learn">Browse courses</ButtonLink>
+              <ButtonLink {...cta("my_learning_browse")} href="/learn">
+                Browse courses
+              </ButtonLink>
             </div>
           ) : (
             <div className="grid gap-4.5 sm:grid-cols-[repeat(auto-fill,minmax(270px,1fr))]">

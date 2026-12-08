@@ -172,6 +172,6 @@ export async function getResourceDownload(input: {
     contentType: resource.contentType,
     expiresInSec: RESOURCE_LINK_SEC,
   });
-  trackVideo(input.userId!, "resource_downloaded", { courseId: lesson.courseSlug, lessonId: lesson.id });
+  trackVideo("resource_downloaded", { courseId: lesson.courseSlug, lessonId: lesson.id }, { userId: input.userId! });
   return { ok: true, url, fileName: resource.fileName };
 }

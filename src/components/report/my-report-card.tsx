@@ -1,6 +1,7 @@
 import { ButtonLink } from "@/components/ui/button";
 import { requireUser } from "@/modules/auth/service";
 import { getLatestResult } from "@/modules/chat/service";
+import { cta } from "@/lib/analytics-names";
 
 /** TEMPORARY plain card at the top of My TEMPLE (E5-S4): the saved report is one tap away, or the quiz if there is none. */
 export async function MyReportCard() {
@@ -20,7 +21,11 @@ export async function MyReportCard() {
             : "Answer the quick questions and your report will be saved here."}
         </p>
       </div>
-      <ButtonLink href={latest ? "/discover/report" : "/discover"} data-testid="my-report-link">
+      <ButtonLink
+        {...cta("my_report_open")}
+        href={latest ? "/discover/report" : "/discover"}
+        data-testid="my-report-link"
+      >
         {latest ? "Open my report" : "Start the questions"}
       </ButtonLink>
     </section>

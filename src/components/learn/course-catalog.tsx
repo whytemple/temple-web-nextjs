@@ -12,6 +12,7 @@ import type { CheckoutProduct } from "./checkout-modal";
 import { LazyCheckoutModal } from "./lazy-checkout-modal";
 import { CourseCard } from "./course-card";
 import { useSamplesForSale } from "./sales-context";
+import { cta } from "@/lib/analytics-names";
 
 /**
  * `all` arrives from the server already in catalog order (published real courses first, then the samples).
@@ -71,7 +72,7 @@ export function CourseCatalog({
                 Take the free career discovery and get a learning path built around your strengths.
               </p>
             </div>
-            <ButtonLink href="/discover" variant="light">
+            <ButtonLink {...cta("catalog_discover")} href="/discover" variant="light">
               Discover my path <ArrowRight className="size-4" aria-hidden />
             </ButtonLink>
           </div>

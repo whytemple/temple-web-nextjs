@@ -11,6 +11,7 @@ import { cn, formatHours, formatPrice } from "@/lib/format";
 import { useAppState } from "@/lib/store";
 import { LazyCheckoutModal } from "./lazy-checkout-modal";
 import { useSamplesForSale } from "./sales-context";
+import { cta } from "@/lib/analytics-names";
 
 /** Pastel band colour per category (V5 course card). Tokens only. */
 const bandTone: Record<CourseCategory, string> = {
@@ -189,6 +190,7 @@ export function CourseCard({
                   </span>
                 ) : (
                   <button
+                    {...cta("course_buy")}
                     type="button"
                     onClick={() => setBuying(true)}
                     aria-label={`Buy ${course.title}`}

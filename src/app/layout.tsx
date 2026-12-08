@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { Manrope, Outfit } from "next/font/google";
+import { AnalyticsBeacon } from "@/components/site/analytics-beacon";
 import { MotionProvider } from "@/components/ui/motion-provider";
 import { ToastProvider } from "@/components/ui/toast";
 import { brand } from "@/config/brand";
@@ -40,6 +42,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <MotionProvider>
           <ToastProvider>{children}</ToastProvider>
         </MotionProvider>
+        {/* usePathname suspends on routes with request-time params (Cache Components): keep it out of the shell. */}
+        <Suspense fallback={null}>
+          <AnalyticsBeacon />
+        </Suspense>
       </body>
     </html>
   );

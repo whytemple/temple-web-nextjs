@@ -72,7 +72,7 @@ export const previewVideoInput = z.object({ videoId });
 export const reorderLessonsInput = z.object({ courseSlug, orderedIds: z.array(lessonId).min(1).max(500) });
 export const makeVideoLiveInput = z.object({ videoId });
 export const saveProgressInput = z.object({ lessonId, positionSec });
-export const getPlaybackInput = z.object({ lessonId, anonymousId: z.uuid().optional() });
+export const getPlaybackInput = z.object({ lessonId });
 
 // The service cleans the lines with normalizeOutcomes (1 to 8 lines, 3 to 120 characters each); this only stops absurd input.
 export const setCourseContentInput = z.object({

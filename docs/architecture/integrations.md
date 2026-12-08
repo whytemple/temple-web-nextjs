@@ -33,7 +33,7 @@ src/integrations/<name>/
 | `video` | `createUpload`, `getPlayback` (signed MP4 URL), `markReady` (D95) | S3 + CloudFront, client-supplied 720p MP4, no transcoding | Mux, VdoCipher, DRM platform |
 | `storage` | `uploadUrl`, `downloadUrl` (signed), `remove` | S3 | R2 |
 | `email` | `send(template, to, data)`; templates are ours | SES | Mailgun, Resend |
-| `analytics` | `track(event, props)`, typed event list, no PII | Mixpanel | PostHog |
+| `analytics` | `track(actor, event, props)`, typed event list, no PII; `actor` = hashed device and learner ids (D111). Modules call `trackEvent()` in `modules/auth`, never `track()` directly | Mixpanel (`mixpanel.ts`: server-side HTTP, no SDK, D110; Simplified ID Merge, D111) | PostHog |
 | `queue` | `enqueue(job, payload)`, `register(job, handler)` | pg-boss | SQS |
 
 ## Dropped
@@ -64,7 +64,7 @@ Status values: `not started` · `in progress` · `ready` · `installed`. "Unrese
 | SMS OTP | Login codes | India SMS provider, to choose (MSG91 likely) | `sms` | Client (DLT registration under the client's legal entity) | not started. DLT is the long pole | Per SMS |
 | Payments | Hosted checkout, signed webhooks, refunds | Razorpay Standard Checkout (Cashfree as alternative) | `payments` | Client's business account | in progress: adapter + webhook built (docs/specs/payments.md), test account ready. Live mode needs business details, GST status, legal pages, the production webhook URL + secret, and auto-capture on | Per-transaction fee. Get written rates |
 | Email | Receipt and callback alert | Amazon SES | `email` | AWS account. Needs the final domain | not started. Domain verification and sandbox exit | Per 1,000 emails. Verify current AWS rates |
-| Analytics | Funnel events, no PII | Mixpanel, India data residency | `analytics` | Us. Request India access in week 1 | not started. **Pricing and plans unresearched** | Free tier and paid plans. Unresearched |
+| Analytics | Funnel events, no PII | Mixpanel, India data residency | `analytics` | Client's account (we are invited). The client requests India access before the live project is created | in progress: adapter built (D110), test project in US region. The live project waits for India access | Free up to 1M events/month; Growth: first 1M free, then per event (card needed). Recheck before signup |
 | Video | Upload, signed playback of client-supplied MP4 (D95, no encoding) | AWS S3 + CloudFront | `video`, `storage` | AWS account (one account, dev and prod buckets) | not started. Built against the fake adapter first | Usage based (see AWS below) |
 | Job queue | Background jobs (video status, emails) | pg-boss on our Postgres | `queue` | No external account | installed | None beyond the database |
 | Bot check | Stop scripted OTP abuse | Cloudflare Turnstile via the Better Auth captcha plugin | not wrapped | Cloudflare account | wired (OTP send, guest start, admin login); dev uses Cloudflare's always-pass test keys, production needs real keys | Free tier. Verify current terms |
@@ -122,7 +122,7 @@ Cost reference (US East examples from the architecture doc, India rates differ):
 | `fflate` (0.8.3, exact) | Zips the small `.xlsx` the D107 e2e test builds in memory (`tests/support/xlsx.ts`). Already a dependency of `read-excel-file` |
 
 ### Planned (not installed yet)
-Added with the feature that needs them: the SES client (the S3 and CloudFront clients are installed, see above), `mixpanel`, the Sentry SDK, a video player (plain `<video>` is enough for MP4; `video.js` only if we need its controls), an Excel export library (to choose). The Turnstile browser script is loaded from Cloudflare at runtime (`components/auth/use-turnstile.ts`), not installed.
+Added with the feature that needs them: the SES client (the S3 and CloudFront clients are installed, see above), the Sentry SDK, a video player (plain `<video>` is enough for MP4; `video.js` only if we need its controls), an Excel export library (to choose). Mixpanel needs no package: `analytics/mixpanel.ts` calls its HTTP API with `fetch` (D110). The Turnstile browser script is loaded from Cloudflare at runtime (`components/auth/use-turnstile.ts`), not installed.
 
 ### Gotcha: worker dependencies
 The Docker image installs the worker's runtime packages separately (`pg`, `pg-boss`, `zod`, `drizzle-orm`, pinned to the lockfile versions). If worker or migrate code starts importing another package, add it to the list in the `Dockerfile`.

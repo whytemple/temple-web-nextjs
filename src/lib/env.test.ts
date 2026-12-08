@@ -90,6 +90,23 @@ describe("parseEnv", () => {
     });
     expect(env.PAYMENTS_PROVIDER).toBe("razorpay");
   });
+  it("needs the Mixpanel token and region only when analytics runs on Mixpanel", () => {
+    expect(parseEnv({ DATABASE_URL: "x" }).ANALYTICS_PROVIDER).toBe("fake");
+    expect(() => parseEnv({ DATABASE_URL: "x", ANALYTICS_PROVIDER: "mixpanel" })).toThrow(/MIXPANEL_TOKEN/);
+    expect(() => parseEnv({ DATABASE_URL: "x", ANALYTICS_PROVIDER: "mixpanel", MIXPANEL_TOKEN: "t" })).toThrow(
+      /MIXPANEL_REGION/,
+    );
+    expect(() =>
+      parseEnv({ DATABASE_URL: "x", ANALYTICS_PROVIDER: "mixpanel", MIXPANEL_TOKEN: "t", MIXPANEL_REGION: "uk" }),
+    ).toThrow(/MIXPANEL_REGION/);
+    const env = parseEnv({
+      DATABASE_URL: "x",
+      ANALYTICS_PROVIDER: "mixpanel",
+      MIXPANEL_TOKEN: "t",
+      MIXPANEL_REGION: "us",
+    });
+    expect(env.MIXPANEL_REGION).toBe("us");
+  });
   it("rejects a non-numeric chat timeout", () => {
     expect(() => parseEnv({ DATABASE_URL: "x", CHAT_INACTIVITY_MINUTES: "soon" })).toThrow(/CHAT_INACTIVITY_MINUTES/);
   });

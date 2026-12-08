@@ -10,6 +10,7 @@ import { UserMenu, useLogout } from "@/components/site/user-menu";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Logo } from "@/components/ui/misc";
 import { brand } from "@/config/brand";
+import { cta, type CtaId } from "@/lib/analytics-names";
 import { cn } from "@/lib/format";
 import type { SessionView } from "@/modules/auth/types";
 
@@ -17,10 +18,10 @@ import type { SessionView } from "@/modules/auth/types";
 // The saved report is reached from Career Discovery and the My TEMPLE card (E5-S4), so it has no nav link.
 // My Learning shows no course count until purchases come from the server (commerce): the old count read this
 // browser's demo storage, so on a shared device it showed someone else's purchases.
-const LINKS = [
-  { href: "/discover", label: "Career Discovery", exact: true },
-  { href: "/learn", label: "Courses" },
-  { href: "/my-self", label: "My Learning" },
+const LINKS: { href: string; label: string; exact?: boolean; cta: CtaId }[] = [
+  { href: "/discover", label: "Career Discovery", exact: true, cta: "nav_discover" },
+  { href: "/learn", label: "Courses", cta: "nav_courses" },
+  { href: "/my-self", label: "My Learning", cta: "nav_my_learning" },
 ];
 
 function NavLinks({
@@ -39,6 +40,7 @@ function NavLinks({
           pathname === link.href || (!link.exact && link.href !== "/" && pathname?.startsWith(link.href + "/"));
         return (
           <Link
+            {...cta(link.cta)}
             key={link.href}
             href={link.href}
             onClick={onNavigate}
@@ -136,6 +138,7 @@ export function Navbar({ session }: { session: SessionView | null }) {
             </span>
           ) : (
             <Link
+              {...cta("nav_login")}
               href="/login"
               className="hidden min-h-11 items-center text-[15px] font-semibold text-ink transition-colors hover:text-brand-600 md:inline-flex"
             >
@@ -202,7 +205,7 @@ export function Navbar({ session }: { session: SessionView | null }) {
                     </Button>
                   </div>
                 ) : (
-                  <ButtonLink href="/login" className="mt-3" onClick={() => setOpen(false)}>
+                  <ButtonLink {...cta("nav_login")} href="/login" className="mt-3" onClick={() => setOpen(false)}>
                     Log in
                   </ButtonLink>
                 )}

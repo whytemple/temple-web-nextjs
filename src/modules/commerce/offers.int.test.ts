@@ -426,11 +426,11 @@ describe("free enrolment (E15-S3)", () => {
       usedBy: asha,
     });
     expect(enqueued).toEqual([{ job: "commerce.receipt", payload: { orderId: res.orderId } }]);
-    expect(deps.track).toHaveBeenCalledWith(expect.any(String), "payment_succeeded", {
-      productId: `course:${COURSE}`,
-      amountPaise: 0,
-      gatewayResult: "free",
-    });
+    expect(deps.track).toHaveBeenCalledWith(
+      "payment_succeeded",
+      { productId: `course:${COURSE}`, amountPaise: 0, gatewayResult: "free", discount: "institution" },
+      { userId: asha },
+    );
   });
 
   it("a double tap or a refresh never enrols twice: the same order comes back", async () => {

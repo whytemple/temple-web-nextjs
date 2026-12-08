@@ -80,7 +80,7 @@ export async function claimLinkedGuests(userId: string): Promise<number> {
   let moved = 0;
   for (const guestId of await linkedGuestIds(userId)) {
     const count = await repo.claimGuestAttempts(guestId, userId);
-    if (count > 0) trackChat(guestId, "guest_claimed", { attempts: count });
+    if (count > 0) trackChat("guest_claimed", { attempts: count });
     moved += count;
   }
   return moved;
@@ -131,7 +131,7 @@ export async function startOrResumeAttempt(
   if (!attempt) return { ok: false, code: "unknown" };
   const set = getQuestionSet(attempt.setVersion);
   if (!set) return { ok: false, code: "unknown" };
-  if (!resumed) trackChat(attempt.id, "chat_started", {});
+  if (!resumed) trackChat("chat_started", {});
   const answers = await repo.listAnswers(attempt.id);
   const next = computeNextStep(set, answers, { attemptId: attempt.id, hasName: hasName(learner) });
   return { ok: true, attemptId: attempt.id, resumed, next, home: savedHomeAnswer(set, answers, next) };
@@ -155,7 +155,7 @@ function savedHomeAnswer(set: QuestionSet, answers: Record<string, number>, next
  */
 export async function retake(learner: Learner) {
   const res = await startOrResumeAttempt(learner);
-  if (res.ok && !res.resumed) trackChat(res.attemptId, "chat_retake", {});
+  if (res.ok && !res.resumed) trackChat("chat_retake", {});
   return res;
 }
 
@@ -236,14 +236,14 @@ export async function submitAnswer(
   const updated = { ...answers, [questionId]: value };
   // A second tap on the same question only overwrites: it is not a new step in the funnel.
   if (!Object.hasOwn(answers, questionId)) {
-    trackChat(attemptId, "chat_step", {
+    trackChat("chat_step", {
       stage: checked.stage,
       messageNumber: questionOrder(set).findIndex((entry) => entry.id === questionId) + 1,
       inputType: checked.kind === "basics" ? "single" : "likert",
       secondsTaken: secondsBetween(attempt.lastAnswerAt ?? attempt.startedAt, now),
     });
     const done = completedStage(progressOf(set, answers, hasName(learner)), progressOf(set, updated, hasName(learner)));
-    if (done) trackChat(attemptId, "chat_stage_completed", { stage: done, setVersion: set.version });
+    if (done) trackChat("chat_stage_completed", { stage: done, setVersion: set.version });
   }
   return {
     ok: true,
@@ -290,7 +290,7 @@ export async function applyHomeAnswer(
 
   const now = new Date();
   await repo.saveAnswer({ attemptId, questionId: home.questionId, variantId: null, value: home.value }, now);
-  trackChat(attemptId, "chat_step", {
+  trackChat("chat_step", {
     stage: "basics",
     messageNumber: questionOrder(set).findIndex((entry) => entry.id === home.questionId) + 1,
     inputType: "single",
@@ -327,8 +327,7 @@ export async function finishAttempt(learner: Learner, attemptId: string): Promis
 
   const score = scoreAttempt(answers, set);
   if (score.status !== "ok") {
-    if (score.status === "invalid")
-      trackChat(attemptId, "chat_invalid", { reason: "stage_invalid", stage: score.stage });
+    if (score.status === "invalid") trackChat("chat_invalid", { reason: "stage_invalid", stage: score.stage });
     return { ok: false, code: score.status === "invalid" ? "stage_invalid" : "incomplete", stage: score.stage };
   }
 
@@ -339,7 +338,7 @@ export async function finishAttempt(learner: Learner, attemptId: string): Promis
   if (!row) return { ok: false, code: "unknown" };
   // Only the request that actually completed it counts (another tab may have won the race).
   if (stored) {
-    trackChat(attemptId, "chat_completed", {
+    trackChat("chat_completed", {
       setVersion: set.version,
       hollandClose: row.hollandClose,
       flat: row.flat,
@@ -372,7 +371,7 @@ export async function submitName(
 
   const checked = validateName(rawName);
   if (!checked.ok) {
-    trackChat(attemptId, "chat_invalid", { reason: "name_rejected" });
+    trackChat("chat_invalid", { reason: "name_rejected" });
     if (checked.reason === "blocked") {
       // The learner must reach the stop screen even if closing the attempt fails: log (never the name) and answer.
       try {
@@ -395,7 +394,7 @@ export async function submitName(
   if (!current || current.status !== "in_progress") return { ok: false, code: "attempt_closed" };
 
   if (!hasName(learner)) {
-    trackChat(attemptId, "chat_step", {
+    trackChat("chat_step", {
       stage: "basics",
       messageNumber: questionOrder(set).findIndex((entry) => entry.id === set.name.id) + 1,
       inputType: "name",
@@ -499,7 +498,7 @@ export async function getReportForVisitor(visitor: {
     return real.ok ? { ok: true, gated: false, latest: real.latest } : real;
   }
   const stored = await repo.latestCompleted(visitor.userId);
-  if (stored) trackChat(stored.attempt.id, "report_gate_shown", {});
+  if (stored) trackChat("report_gate_shown", {});
   const { courses, fallback } = await coursesForInterests(SAMPLE_REPORT.hollandLetters);
   return {
     ok: true,
@@ -510,8 +509,8 @@ export async function getReportForVisitor(visitor: {
 }
 
 /** Funnel event for opening the report. Fire and forget: analytics never fails the page (events.ts). */
-export function trackReportViewed(attemptId: string, report: LatestReport): void {
-  trackChat(attemptId, "report_viewed", { scoresPresent: true, coursesSuggested: report.courses.length });
+export function trackReportViewed(report: LatestReport): void {
+  trackChat("report_viewed", { scoresPresent: true, coursesSuggested: report.courses.length });
 }
 
 export const REPORT_ACTIONS = ["save", "pdf", "callback", "courses"] as const;
@@ -521,7 +520,7 @@ export type ReportAction = (typeof REPORT_ACTIONS)[number];
 export async function recordReportAction(learner: Learner, action: ReportAction): Promise<ChatResult> {
   const stored = await repo.latestCompleted(learner.userId);
   if (!stored) return { ok: false, code: "not_found" };
-  trackChat(stored.attempt.id, "report_action", { action });
+  trackChat("report_action", { action });
   return { ok: true };
 }
 

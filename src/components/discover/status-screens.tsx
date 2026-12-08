@@ -11,6 +11,7 @@ import { chatMessage } from "./chat-messages";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { GuideAvatar } from "./chat-bubbles";
 import type { ResultView } from "@/modules/chat/types";
+import { cta } from "@/lib/analytics-names";
 
 /** Shown while the answers are scored (the prototype's pulsing avatar). */
 export function FinishingScreen({
@@ -265,7 +266,7 @@ export function ResultPlaceholder({
       </h1>
       <p className="mx-auto mt-2 max-w-md text-body">Your report is ready to read.</p>
       <div className="mt-6 flex justify-center">
-        <ButtonLink href="/discover/report" data-testid="see-report">
+        <ButtonLink {...cta("quiz_see_report")} href="/discover/report" data-testid="see-report">
           See my report
         </ButtonLink>
       </div>
@@ -281,7 +282,13 @@ export function ResultPlaceholder({
         </p>
       )}
       <div className="mt-8 flex justify-center">
-        <Button variant="secondary" onClick={onRetake} disabled={pending} data-testid="retake-button">
+        <Button
+          {...cta("quiz_retake")}
+          variant="secondary"
+          onClick={onRetake}
+          disabled={pending}
+          data-testid="retake-button"
+        >
           Take it again
         </Button>
       </div>

@@ -580,24 +580,27 @@ describe("the typed name", () => {
   });
 });
 
+// Events are fire and forget, and who it is is resolved first (D111): let pending ones land before counting.
+const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+
 describe("funnel events", () => {
   const sent = (spy: { mock: { calls: unknown[][] } }) =>
-    spy.mock.calls.map(([session, event, props]) => ({ session, event: event as string, props }));
+    spy.mock.calls.map(([actor, event, props]) => ({ actor, event: event as string, props }));
   const named = (spy: { mock: { calls: unknown[][] } }, event: string) => sent(spy).filter((e) => e.event === event);
   const spyOnTrack = () => vi.spyOn(analytics, "track").mockImplementation(() => {});
   afterEach(() => vi.restoreAllMocks());
 
-  it("sends one event per step, per finished part and one on completion, all under the attempt id", async () => {
+  it("sends one event per step, per finished part and one on completion, under the request's actor", async () => {
     const learner = await makeLearner("Zorbaxian");
     const spy = spyOnTrack();
     const { attemptId } = await start(learner);
     await answerAll(learner, attemptId);
     await finishAttempt(learner, attemptId);
+    await settle();
 
-    expect(named(spy, "chat_started")).toEqual([{ session: attemptId, event: "chat_started", props: {} }]);
+    expect(named(spy, "chat_started")).toEqual([{ actor: expect.any(Object), event: "chat_started", props: {} }]);
     const steps = named(spy, "chat_step");
     expect(steps).toHaveLength(order.length - 1); // the name is already on the profile
-    expect(steps.every((e) => e.session === attemptId)).toBe(true);
     expect(steps[0]!.props).toMatchObject({ stage: "basics", messageNumber: 1, inputType: "single" });
     expect(steps.at(-1)!.props).toMatchObject({ messageNumber: order.length, inputType: "likert" });
     expect(named(spy, "chat_stage_completed").map((e) => (e.props as { stage: string }).stage)).toEqual([
@@ -622,6 +625,7 @@ describe("funnel events", () => {
     const basics = set.basics[0]!.id;
     await submitAnswer(learner, attemptId, basics, 0);
     await submitAnswer(learner, attemptId, basics, 1);
+    await settle();
     expect(named(spy, "chat_step")).toHaveLength(1);
   });
 
@@ -631,6 +635,7 @@ describe("funnel events", () => {
     const { attemptId } = await start(learner);
     await start(learner); // resumes
     await retake(learner); // resumes too
+    await settle();
     expect(named(spy, "chat_started")).toHaveLength(1);
     expect(named(spy, "chat_retake")).toHaveLength(0);
 
@@ -638,17 +643,20 @@ describe("funnel events", () => {
     await finishAttempt(learner, attemptId);
     const again = await retake(learner);
     if (!again.ok) throw new Error(again.code);
+    await settle();
     expect(named(spy, "chat_started")).toHaveLength(2);
-    expect(named(spy, "chat_retake")).toEqual([{ session: again.attemptId, event: "chat_retake", props: {} }]);
+    expect(named(spy, "chat_retake")).toEqual([{ actor: expect.any(Object), event: "chat_retake", props: {} }]);
   });
 
   it("sends chat_completed once, even if finish is called twice", async () => {
     const learner = await makeLearner();
     const { attemptId } = await start(learner);
     await answerAll(learner, attemptId);
+    await settle();
     const spy = spyOnTrack();
     await finishAttempt(learner, attemptId);
     await finishAttempt(learner, attemptId);
+    await settle();
     expect(named(spy, "chat_completed")).toHaveLength(1);
   });
 
@@ -657,10 +665,12 @@ describe("funnel events", () => {
     const { attemptId } = await start(learner);
     const riasecIds = new Set(set.items.filter((i) => i.stage === "riasec").map((i) => i.id));
     await answerAll(learner, attemptId, (index) => (riasecIds.has(set.items[index]!.id) ? 3 : (index % 5) + 1));
+    await settle();
     const spy = spyOnTrack();
     await finishAttempt(learner, attemptId);
+    await settle();
     expect(named(spy, "chat_invalid")).toEqual([
-      { session: attemptId, event: "chat_invalid", props: { reason: "stage_invalid", stage: "riasec" } },
+      { actor: expect.any(Object), event: "chat_invalid", props: { reason: "stage_invalid", stage: "riasec" } },
     ]);
     expect(named(spy, "chat_completed")).toHaveLength(0);
   });
@@ -673,6 +683,7 @@ describe("funnel events", () => {
     await submitName(learner, attemptId, "R2D2", save);
     await submitName(learner, attemptId, "idiot", save);
     await submitName(learner, attemptId, "I want to die", save);
+    await settle();
     expect(named(spy, "chat_invalid").map((e) => e.props)).toEqual(Array(3).fill({ reason: "name_rejected" }));
     expect(named(spy, "chat_step")).toHaveLength(0);
     expect(JSON.stringify(sent(spy))).not.toMatch(/R2D2|idiot|die/);
@@ -684,9 +695,10 @@ describe("funnel events", () => {
     const spy = spyOnTrack();
     const save = vi.fn(async () => ({ ok: true }));
     await submitName(learner, attemptId, "Asha", save);
+    await settle();
     expect(named(spy, "chat_step")).toEqual([
       {
-        session: attemptId,
+        actor: expect.any(Object),
         event: "chat_step",
         props: { stage: "basics", messageNumber: 2, inputType: "name", secondsTaken: expect.any(Number) },
       },
@@ -780,15 +792,17 @@ describe("the free report", () => {
     expect(await latest(theirs)).toBeNull();
   });
 
-  it("sends no event when the report is read; the page fires report_viewed itself, under the attempt id", async () => {
+  it("sends no event when the report is read; the page fires report_viewed itself", async () => {
     const learner = await makeLearner();
-    const attemptId = await finished(learner);
+    await finished(learner);
+    await settle();
     const spy = vi.spyOn(analytics, "track").mockImplementation(() => {});
     const got = await latest(learner);
     expect(spy).not.toHaveBeenCalled();
-    trackReportViewed(got!.attemptId, got!.report);
-    expect(spy).toHaveBeenCalledTimes(1);
-    expect(spy).toHaveBeenCalledWith(attemptId, "report_viewed", {
+    trackReportViewed(got!.report);
+    // Who it is comes from the request (D111), resolved before the event is sent: wait for it.
+    await vi.waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
+    expect(spy).toHaveBeenCalledWith(expect.any(Object), "report_viewed", {
       scoresPresent: true,
       coursesSuggested: got!.report.courses.length,
     });
@@ -798,11 +812,15 @@ describe("the free report", () => {
     const learner = await makeLearner();
     const spy = vi.spyOn(analytics, "track").mockImplementation(() => {});
     expect(await recordReportAction(learner, "pdf")).toEqual({ ok: false, code: "not_found" });
+    await settle();
     expect(spy).not.toHaveBeenCalled();
-    const attemptId = await finished(learner);
+    await finished(learner);
+    await settle(); // let the quiz's own events land before counting
     spy.mockClear();
     expect(await recordReportAction(learner, "callback")).toEqual({ ok: true });
-    expect(spy).toHaveBeenCalledWith(attemptId, "report_action", { action: "callback" });
+    await vi.waitFor(() =>
+      expect(spy).toHaveBeenCalledWith(expect.any(Object), "report_action", { action: "callback" }),
+    );
   });
 });
 

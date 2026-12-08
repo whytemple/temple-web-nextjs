@@ -9,6 +9,7 @@ import {
   useCallbackRequest,
   type CallbackWording,
 } from "@/components/report/callback-request";
+import { cta } from "@/lib/analytics-names";
 
 // "Book a free call" on the Home coach card (V5-Home, D90). A logged-in learner opens a short form under the button:
 // best time (optional), the consent tick, Request a call / Cancel; no finished report needed (source "home").
@@ -38,7 +39,13 @@ export function CoachCallback({ wording, phone }: { wording: CallbackWording | n
   if (!wording) {
     return (
       <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2.5">
-        <ButtonLink href={HOME_LOGIN_HREF} size="lg" className="max-md:w-full" data-testid="coach-book">
+        <ButtonLink
+          {...cta("home_coach_book")}
+          href={HOME_LOGIN_HREF}
+          size="lg"
+          className="max-md:w-full"
+          data-testid="coach-book"
+        >
           Book a free call <ArrowRight className="size-4" aria-hidden />
         </ButtonLink>
         <span className="text-[13px] text-muted">Log in with your mobile number to book</span>
@@ -73,7 +80,13 @@ function CoachCallbackForm({ wording, phone }: { wording: CallbackWording; phone
   if (!open) {
     return (
       <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2.5">
-        <Button size="lg" className="max-md:w-full" onClick={() => setOpen(true)} data-testid="coach-book">
+        <Button
+          {...cta("home_coach_book")}
+          size="lg"
+          className="max-md:w-full"
+          onClick={() => setOpen(true)}
+          data-testid="coach-book"
+        >
           Book a free call <ArrowRight className="size-4" aria-hidden />
         </Button>
         <span className="text-[13px] text-muted">Takes under a minute to book</span>

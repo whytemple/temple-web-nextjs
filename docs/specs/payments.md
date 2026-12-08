@@ -335,4 +335,4 @@ Same boundary exception as the leads table: it imports `authUser` only for the f
 | `payment_succeeded` | `{ productId, amountPaise, gatewayResult: "paid" }`, fired once inside `markPaid` (only from the call that changed the status) |
 | `payment_failed` | `{ productId, amountPaise, gatewayResult: "failed" \| "dismissed" \| "gateway_error" }` |
 
-The session id is the user id hash used elsewhere for analytics. No coupon code in events.
+The session id is the user id hash used elsewhere for analytics. No coupon code in events. *Dec 7, 2026 (D111): sent through `trackEvent()` with the learner's id (hashed there, the same id as every other event); `checkout_started` and `payment_succeeded` also carry `discount` (the kind of code, never the code).*

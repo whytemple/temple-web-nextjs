@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { getCourse } from "@/modules/catalog/courses";
 import type { Bundle } from "@/modules/catalog/service";
 import { cn, formatPrice } from "@/lib/format";
+import { cta } from "@/lib/analytics-names";
 
 /**
  * A fixed bundle (D86): its courses, its price with the list price struck through, and a button that opens the same
@@ -39,7 +40,7 @@ export function BundleCard({ bundle, onBuy, className }: { bundle: Bundle; onBuy
         <span className="mr-auto font-display text-[22px] leading-tight font-medium text-ink">
           {formatPrice(bundle.price)}
         </span>
-        <Button size="sm" onClick={onBuy}>
+        <Button {...cta("bundle_buy")} size="sm" onClick={onBuy}>
           Get the bundle
         </Button>
       </div>

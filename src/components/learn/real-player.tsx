@@ -9,6 +9,7 @@ import type { NavTarget } from "./lesson-nav";
 import { PlayerControls } from "./player-controls";
 import { playGate } from "./player-rules";
 import { UpNext } from "./up-next";
+import { cta } from "@/lib/analytics-names";
 
 /** An HTML5 video with the player's own controls (player-controls.tsx) inside the V5 navy stage. Real files only. */
 
@@ -24,21 +25,6 @@ type State =
   | { kind: "loading" }
   | { kind: "ready"; playback: Playback }
   | { kind: "error"; code: PlaybackFailCode; retryAfterSec?: number };
-
-/** A random id the browser keeps, so anonymous preview plays can be counted (no personal data). */
-function anonymousId(): string | undefined {
-  try {
-    const key = "preview-anon-id";
-    let id = window.localStorage.getItem(key);
-    if (!id) {
-      id = crypto.randomUUID();
-      window.localStorage.setItem(key, id);
-    }
-    return id;
-  } catch {
-    return undefined; // storage blocked: the play still works, it is just not counted
-  }
-}
 
 type Props = {
   lesson: LessonView;
@@ -97,8 +83,9 @@ export function RealPlayer({
   const completedSent = useRef(false);
 
   const fetchPlayback = useCallback(async () => {
-    return getPlaybackAction({ lessonId: lesson.id, anonymousId: loggedIn ? undefined : anonymousId() });
-  }, [lesson.id, loggedIn]);
+    // Anonymous preview plays are counted under the visitor cookie on the server (D111).
+    return getPlaybackAction({ lessonId: lesson.id });
+  }, [lesson.id]);
 
   // First link, once per lesson (the parent keys this component by lesson id; the ref stops React's dev double-run).
   useEffect(() => {
@@ -185,10 +172,10 @@ export function RealPlayer({
         <Overlay icon={<Lock className="size-6" aria-hidden />} title="Log in to watch this lesson" label={label}>
           <p className="max-w-md text-sm text-white/75">This lesson is part of the full course.</p>
           <div className="flex flex-wrap justify-center gap-3">
-            <ButtonLink href={loginHref} variant="sun">
+            <ButtonLink {...cta("player_login")} href={loginHref} variant="sun">
               Log in
             </ButtonLink>
-            <Button variant="light" onClick={onWatchPreview}>
+            <Button {...cta("player_watch_preview")} variant="light" onClick={onWatchPreview}>
               Watch a free preview
             </Button>
           </div>
@@ -203,10 +190,10 @@ export function RealPlayer({
         <Overlay icon={<Lock className="size-6" aria-hidden />} title={lesson.title} label={label}>
           <p className="max-w-md text-sm text-white/75">This lesson is part of the full course.</p>
           <div className="flex flex-wrap justify-center gap-3">
-            <Button variant="sun" onClick={onBuy} disabled={!onBuy} data-testid="player-buy">
+            <Button {...cta("player_buy")} variant="sun" onClick={onBuy} disabled={!onBuy} data-testid="player-buy">
               Buy to unlock
             </Button>
-            <Button variant="light" onClick={onWatchPreview}>
+            <Button {...cta("player_watch_preview")} variant="light" onClick={onWatchPreview}>
               Watch a free preview
             </Button>
           </div>
@@ -238,7 +225,7 @@ export function RealPlayer({
       <div className={stage} data-testid="player-error" data-code={code}>
         {code === "login_required" ? (
           <Overlay icon={<Lock className="size-6" aria-hidden />} title="Log in to watch this lesson" label={label}>
-            <ButtonLink href={loginHref} variant="sun">
+            <ButtonLink {...cta("player_login")} href={loginHref} variant="sun">
               Log in
             </ButtonLink>
           </Overlay>

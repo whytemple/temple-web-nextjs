@@ -158,10 +158,6 @@ describe("learner actions", () => {
   it("getPlaybackAction rejects a malformed lesson id without touching the database", async () => {
     asNobody();
     expect(await getPlaybackAction({ lessonId: "junk" })).toEqual({ ok: false, code: "not_found" });
-    expect(await getPlaybackAction({ lessonId: crypto.randomUUID(), anonymousId: "not-a-uuid" })).toEqual({
-      ok: false,
-      code: "not_found",
-    });
   });
 
   it("treats a guest (anonymous) session as logged out", async () => {

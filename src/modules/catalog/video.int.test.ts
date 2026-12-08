@@ -266,18 +266,14 @@ describe("playback access", () => {
 
   it("lets an anonymous visitor watch a preview, with no watermark, and tracks preview_played once", async () => {
     const lessonId = await publishedLesson({ preview: true });
-    const anonymousId = crypto.randomUUID();
-    const res = await getPlayback({ lessonId, userId: null, ip, anonymousId });
+    const res = await getPlayback({ lessonId, userId: null, ip });
     expect(res).toMatchObject({ ok: true, resumeSec: 0, watermarkId: null });
     expect(res.ok && res.url).toMatch(/^\/sample\/lecture\.mp4\?exp=\d+$/);
-    expect(track).toHaveBeenCalledTimes(1);
-    expect(track).toHaveBeenCalledWith(anonymousId, "preview_played", { courseId: COURSE });
-  });
-
-  it("ignores a bad anonymous id (no event)", async () => {
-    const lessonId = await publishedLesson({ preview: true });
-    await getPlayback({ lessonId, userId: null, ip, anonymousId: "not-a-uuid" });
-    expect(track).not.toHaveBeenCalled();
+    // Who it is (the visitor cookie, D111) is resolved before the event goes out.
+    await vi.waitFor(() => expect(track).toHaveBeenCalledTimes(1));
+    expect(track).toHaveBeenCalledWith(expect.not.objectContaining({ userId: expect.anything() }), "preview_played", {
+      courseId: COURSE,
+    });
   });
 
   it("returns every access code", async () => {
@@ -361,8 +357,14 @@ describe("progress", () => {
     await saveProgress({ userId: user, lessonId, positionSec: 95 });
     await saveProgress({ userId: user, lessonId, positionSec: 10 });
     expect((await listProgress(user, COURSE)).get(lessonId)).toEqual({ positionSec: 10, completed: true });
-    expect(track).toHaveBeenCalledTimes(1);
-    expect(track).toHaveBeenCalledWith(user, "lesson_completed", { courseId: COURSE, lessonId });
+    await vi.waitFor(() => expect(track).toHaveBeenCalledTimes(1));
+    // Sent under the learner's hashed analytics id, never the raw user id (D111).
+    expect(track).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: expect.stringMatching(/^[a-f0-9]{32}$/) }),
+      "lesson_completed",
+      { courseId: COURSE, lessonId },
+    );
+    expect(track.mock.calls[0]![0]).not.toMatchObject({ userId: user });
   });
 
   it("refuses progress for a lesson the learner cannot access", async () => {

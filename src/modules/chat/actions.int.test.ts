@@ -28,6 +28,8 @@ vi.mock("@/modules/auth/service", async () => {
       return { userId: login.userId, isGuest: false, name: rows.rows[0]!.name };
     },
     linkedGuestIds: async () => [],
+    // Analytics is fire and forget (tested in modules/auth/analytics.test.ts and the service tests).
+    trackEvent: () => {},
     updateProfileName: async (userId: string, name: string) => {
       await db.execute(sql`update auth_user set name = ${name} where id = ${userId}`);
       return { ok: true };

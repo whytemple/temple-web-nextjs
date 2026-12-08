@@ -4,34 +4,13 @@
 // Responses carry fixed codes only. A 500 makes Razorpay retry; that is safe because applyPaymentEvent is idempotent.
 import { InvalidSignatureError, payments } from "@/integrations/payments";
 import { logger } from "@/lib/logger";
+import { readLimited } from "@/lib/read-limited";
 import { applyPaymentEvent } from "@/modules/commerce/service";
 
 /** Razorpay sends small JSON bodies; anything far larger is not from them. */
 const MAX_BODY_BYTES = 256 * 1024;
 
 const json = (status: number, body: { code: string }) => Response.json(body, { status });
-
-/**
- * The body as text, or null once it passes `max` bytes. Read chunk by chunk and cancelled at the limit, so a chunked
- * request with no (or a false) content-length can never make us buffer more than `max`.
- */
-async function readLimited(req: Request, max: number): Promise<string | null> {
-  if (!req.body) return "";
-  const reader = req.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    size += value.byteLength;
-    if (size > max) {
-      await reader.cancel().catch(() => {});
-      return null;
-    }
-    chunks.push(value);
-  }
-  return new TextDecoder().decode(Buffer.concat(chunks));
-}
 
 export async function POST(req: Request): Promise<Response> {
   const declared = Number(req.headers.get("content-length") ?? 0);

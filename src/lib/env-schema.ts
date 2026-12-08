@@ -75,7 +75,12 @@ const schema = z
     // Bucket for resource files. Optional: defaults to the video bucket (one private bucket, D95). Needed when STORAGE_PROVIDER=s3.
     STORAGE_BUCKET: z.string().min(1).optional(),
     EMAIL_PROVIDER: provider([]),
-    ANALYTICS_PROVIDER: provider([]),
+    ANALYTICS_PROVIDER: provider(["mixpanel"]),
+    // Mixpanel (D51, D110). Required when ANALYTICS_PROVIDER=mixpanel. Server-only (not NEXT_PUBLIC_): events are sent
+    // from our server. The region must match the project's data residency (fixed when the project is created):
+    // us for the test project, in for the live one once Mixpanel grants India access.
+    MIXPANEL_TOKEN: z.string().min(1).optional(),
+    MIXPANEL_REGION: z.enum(["us", "eu", "in"]).optional(),
     QUEUE_PROVIDER: provider(["pgboss"], "pgboss"),
   })
   .superRefine((env, ctx) => {
@@ -108,6 +113,12 @@ const schema = z
       for (const key of ["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET"] as const) {
         if (!env[key])
           ctx.addIssue({ code: "custom", path: [key], message: "required when PAYMENTS_PROVIDER=razorpay" });
+      }
+    }
+    if (env.ANALYTICS_PROVIDER === "mixpanel") {
+      for (const key of ["MIXPANEL_TOKEN", "MIXPANEL_REGION"] as const) {
+        if (!env[key])
+          ctx.addIssue({ code: "custom", path: [key], message: "required when ANALYTICS_PROVIDER=mixpanel" });
       }
     }
     if (env.NODE_ENV !== "production") return;

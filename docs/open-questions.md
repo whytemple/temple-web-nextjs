@@ -5,7 +5,7 @@ Update the status and date as items close. When an item closes, record the outco
 ## Flags (need research or an external action)
 | Item | Owner | Needed by | Status |
 |---|---|---|---|
-| Mixpanel plans, pricing and free-tier limits; request India data residency (region is fixed per project, so ask before creating it) | Lead architect | Week 1 | open |
+| Mixpanel India data residency: the client asks Mixpanel for India access, and whether it is available on the Free plan. The region is fixed per project, so ask before creating the **live** project. Pricing checked (D110); the test project runs in US meanwhile | Client + lead architect | Before go-live | open: pricing done, India access not requested |
 | SMS provider choice and DLT registration under the client's legal entity. **The client handles DLT himself (Nov 2, 2026).** From him we need the approved sender name and the exact approved OTP template text; the SMS provider choice is still open. **Nov 27, 2026 (D102):** ask for the template to end with a last line `@<our domain> #{code}` (WebOTP), so Android Chrome fills the checkout and login code in by itself; this needs the final domain | Client + lead | Start week 1 | client doing DLT; provider open |
 | ORVIS licence and Holland mapping: the 2010 paper (Pozzebon et al.) calls ORVIS public domain throughout; mapping matches its appendix. See [requirements/item-sources.md](requirements/item-sources.md) | Team | Before launch | **done 2026-11-03** |
 | Day-1 AWS checks in Mumbai: ECS Express Mode (MediaConvert check dropped, D95; Bedrock check dropped, D62) | Developers | Day 1 | open |
