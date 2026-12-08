@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Lock } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import type { NavTarget } from "./lesson-nav";
+import { cta } from "@/lib/analytics-names";
 
 export const UP_NEXT_SECONDS = 5;
 
@@ -75,11 +76,17 @@ export function UpNext({
           {next.locked ? (
             <div className="flex flex-wrap justify-center gap-3">
               {loggedIn ? (
-                <Button variant="sun" onClick={onBuy} disabled={!onBuy} data-testid="up-next-buy">
+                <Button
+                  {...cta("player_buy")}
+                  variant="sun"
+                  onClick={onBuy}
+                  disabled={!onBuy}
+                  data-testid="up-next-buy"
+                >
                   <Lock className="size-4" aria-hidden /> Buy to unlock
                 </Button>
               ) : (
-                <ButtonLink href={loginHref} variant="sun" data-testid="up-next-login">
+                <ButtonLink {...cta("player_login")} href={loginHref} variant="sun" data-testid="up-next-login">
                   <Lock className="size-4" aria-hidden /> Log in to continue
                 </ButtonLink>
               )}

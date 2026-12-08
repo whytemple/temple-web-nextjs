@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { Check, Lock, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ProgressBar } from "@/components/ui/misc";
+import { cta } from "@/lib/analytics-names";
 import { cn, formatClock, formatHours, formatPrice } from "@/lib/format";
 import type { CourseContentView, LessonView, ProgressView, ResourceView } from "@/modules/catalog/types";
 import type { Offer } from "@/modules/commerce/types";
@@ -109,7 +110,7 @@ export function RealCourseExperience({
   const lessonLoginHref = (id: string) => `/login?next=${encodeURIComponent(`/learn/${course.slug}?lesson=${id}`)}`;
 
   const buy = forSale ? (
-    <Button onClick={startBuying} className="shrink-0" data-testid="buy-course">
+    <Button {...cta("course_unlock")} onClick={startBuying} className="shrink-0" data-testid="buy-course">
       Unlock full course
     </Button>
   ) : (

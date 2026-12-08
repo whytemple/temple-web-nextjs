@@ -2,7 +2,9 @@
 import { cache } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import type { EventMap, EventName } from "@/integrations/analytics";
 import { auth } from "./auth";
+import { sendEvent, type TrackAs } from "./analytics";
 import { safeNextPath } from "./next-path";
 import { env } from "@/lib/env";
 import { maskPhone, normalizePhone } from "@/lib/phone";
@@ -40,6 +42,7 @@ export type {
 export type { RoleFilter, UserFilters } from "./admin-users";
 export { parseUserFilters } from "./admin-users";
 export { safeNextPath } from "./next-path";
+export { VISITOR_COOKIE, isVisitorId, newVisitorId, visitorCookieOptions, type TrackAs } from "./analytics";
 
 const MAX_NAME_LENGTH = 30;
 
@@ -78,6 +81,15 @@ export async function getSession(): Promise<SessionView | null> {
 export async function getVisitor(): Promise<VisitorView | null> {
   const user = await currentUser();
   return user ? { userId: user.id, isGuest: Boolean(user.isAnonymous), name: user.name } : null;
+}
+
+/**
+ * Sends an analytics event for whoever is behind this request (D112): the browser's visitor cookie, plus the learner
+ * when one is logged in (a guest stays a device). Pass `as.userId` only for a VERIFIED learner the request cannot show
+ * (just after the OTP check, the payment webhook). Fire and forget: never awaits, never throws.
+ */
+export function trackEvent<E extends EventName>(event: E, props: EventMap[E], as?: TrackAs): void {
+  sendEvent(getVisitor, event, props, as);
 }
 
 function loginUrl(returnTo?: string): string {

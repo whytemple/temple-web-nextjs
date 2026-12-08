@@ -166,11 +166,12 @@ We add a real staging environment when three or more developers work in parallel
 These are named for risk management only. Applicability has to be confirmed by the client's counsel, and we are not giving legal advice.
 
 ## Analytics events
-Every funnel step sends one event under a pseudonymous session ID. Events carry no names, phone numbers or free text.
+Every funnel step sends one event under a pseudonymous session ID. Events carry no names, phone numbers or free text. **Dec 7, 2026 (D112):** the ID is now one per person (a hashed browser cookie, plus the hashed learner id once verified), so funnels join up; the full catalogue, the funnels and the Mixpanel board are in [../architecture/analytics.md](../architecture/analytics.md).
 
 | Event | When it fires | Key properties |
 |---|---|---|
-| home_viewed | Home page opens | traffic source, device type |
+| page_viewed | Any learner page opens (replaces home_viewed and course_viewed, D112) | page, course id, traffic source, utm tags; device type on every event |
+| cta_clicked | A tagged button is tapped (D112) | CTA id, page |
 | chat_started | User taps Start career discovery | source |
 | otp_sent, otp_verified | OTP requested and confirmed | result, attempt number |
 | chat_step | Each Mira question is answered | stage, message number, input type, seconds taken |
@@ -181,14 +182,15 @@ Every funnel step sends one event under a pseudonymous session ID. Events carry 
 | chat_retake | "Take it again" starts a new attempt | none |
 | report_viewed | Report opens | scores present, courses suggested |
 | report_action | Save, PDF, callback or courses tapped | action |
-| course_viewed, preview_played | Course page opens, free lesson plays | course id |
-| checkout_started, payment_succeeded, payment_failed | Checkout steps | product id, amount, gateway result |
+| lead_created | A callback request was saved (D112) | source (home, report) |
+| preview_played | A free lesson plays | course id |
+| checkout_started, payment_succeeded, payment_failed | Checkout steps | product id, amount, gateway result, discount kind (D112) |
 | lesson_completed | Lesson finished | course id, lesson id |
 | resource_downloaded | A learner got a download link for a lesson resource (D97) | course id, lesson id |
 
 The inactivity timeout that counts a session as "lost" was still to be agreed. **(Now: config, default 30 min, D58)**
 
-**Chat events as built (2026-11-04):** the session ID is the attempt id. Events are sent from `modules/chat/service.ts` through `events.ts`, which never waits for analytics and swallows its errors (logged, no personal data). `chat_step` fires once per new answer (a second tap on the same question is not a new step) and for the name step. `name_rejected` covers every refused name (format, abuse word, self-harm phrase) so events never single out the sensitive case. `chat_exited` is typed but **not fired yet**: nothing runs on a timer, so it needs a worker job over open attempts older than `CHAT_INACTIVITY_MINUTES`. `report_viewed` and `report_action` are typed and get wired with the report page.
+**Chat events as built (2026-11-04):** the session ID is the attempt id *(replaced by D112: the person, not the attempt)*. Events are sent from `modules/chat/service.ts` through `events.ts`, which never waits for analytics and swallows its errors (logged, no personal data). `chat_step` fires once per new answer (a second tap on the same question is not a new step) and for the name step. `name_rejected` covers every refused name (format, abuse word, self-harm phrase) so events never single out the sensitive case. `chat_exited` is typed but **not fired yet**: nothing runs on a timer, so it needs a worker job over open attempts older than `CHAT_INACTIVITY_MINUTES`. `report_viewed` and `report_action` are typed and get wired with the report page.
 
 ## Cost drivers and capacity
 Video delivery is the cost that grows with usage; storage is small. Figures are from AWS's published example in US East at default settings. India rates differ.

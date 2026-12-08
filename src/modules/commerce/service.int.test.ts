@@ -520,11 +520,11 @@ describe("cancel (hosted checkout closed)", () => {
     expect(await cancelCheckout(user, started.orderId, deps)).toEqual({ ok: true, status: "created" });
     expect((await orderRow(started.orderId)).status).toBe("created");
     await vi.waitFor(() =>
-      expect(track).toHaveBeenCalledWith(expect.any(String), "payment_failed", {
-        productId: `course:${COURSE}`,
-        amountPaise: 399900,
-        gatewayResult: "dismissed",
-      }),
+      expect(track).toHaveBeenCalledWith(
+        "payment_failed",
+        { productId: `course:${COURSE}`, amountPaise: 399900, gatewayResult: "dismissed" },
+        { userId: user },
+      ),
     );
 
     // UPI approved on the phone after the popup closed: the webhook pays it, and cancel says so.
@@ -533,7 +533,7 @@ describe("cancel (hosted checkout closed)", () => {
       deps,
     );
     await vi.waitFor(() =>
-      expect(track).toHaveBeenCalledWith(expect.any(String), "payment_succeeded", expect.anything()),
+      expect(track).toHaveBeenCalledWith("payment_succeeded", expect.anything(), { userId: user }),
     );
     track.mockClear();
     expect(await cancelCheckout(user, started.orderId, deps)).toEqual({ ok: true, status: "paid" });

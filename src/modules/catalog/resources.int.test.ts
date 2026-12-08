@@ -371,8 +371,12 @@ describe("downloading", () => {
     await getResourceDownload({ resourceId: id, userId: null });
     expect(track).not.toHaveBeenCalled();
     await getResourceDownload({ resourceId: id, userId: learner });
-    expect(track).toHaveBeenCalledTimes(1);
-    expect(track).toHaveBeenCalledWith(learner, "resource_downloaded", { courseId: COURSE, lessonId });
+    await vi.waitFor(() => expect(track).toHaveBeenCalledTimes(1));
+    expect(track).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: expect.stringMatching(/^[a-f0-9]{32}$/) }),
+      "resource_downloaded",
+      { courseId: COURSE, lessonId },
+    );
   });
 
   it("limits a learner to 60 links an hour", async () => {

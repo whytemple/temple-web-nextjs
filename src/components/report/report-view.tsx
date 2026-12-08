@@ -8,6 +8,7 @@ import { personaLead } from "./persona-copy";
 import { CourseLink, PrintButton, ReportLink } from "./report-actions";
 import { Letter, Radar, TRAIT_BG, TYPE_BG } from "./report-parts";
 import { ReportPrint } from "./report-print";
+import { cta } from "@/lib/analytics-names";
 
 // The free report, drawn from the data `getLatestReport` returns (E5-S1), in the V5 look (D91). All wording that belongs
 // to the report (cards, interest names, career families, notes, footer) comes from the report data (report-copy.ts);
@@ -162,6 +163,7 @@ export function ReportView({ report, children }: { report: LatestReport; childre
               <p className="mt-3 font-display text-[22px] leading-tight font-medium tracking-[-0.3px]">{next.title}</p>
               <p className="mt-1.5 text-sm leading-[1.55] text-body">{next.tagline}</p>
               <ButtonLink
+                {...cta("report_course_open")}
                 href={`/learn/${next.slug}`}
                 size="sm"
                 className="mt-4 w-full"
@@ -399,7 +401,7 @@ export function ReportView({ report, children }: { report: LatestReport; childre
               </li>
             ))}
           </ul>
-          <ButtonLink href="/learn" className="mt-6 print:hidden">
+          <ButtonLink {...cta("report_courses_all")} href="/learn" className="mt-6 print:hidden">
             Explore all courses
           </ButtonLink>
         </Section>

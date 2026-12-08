@@ -97,7 +97,7 @@ export const completeVideoUploadAction = async (input: unknown) =>
 
 /**
  * A signed playback URL for a lesson. A visitor who is not logged in (a guest counts as logged out) can still get a
- * preview lesson. `anonymousId` is a random UUID the browser keeps for the preview_played event.
+ * preview lesson.
  */
 export async function getPlaybackAction(input: unknown): Promise<PlaybackResult> {
   const parsed = s.getPlaybackInput.safeParse(input);
@@ -111,7 +111,6 @@ export async function getPlaybackAction(input: unknown): Promise<PlaybackResult>
         lessonId: parsed.data.lessonId,
         userId: session?.userId ?? null,
         ip,
-        anonymousId: parsed.data.anonymousId,
       });
     },
     { ok: false, code: "unavailable" },

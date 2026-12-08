@@ -14,6 +14,7 @@ import { getSession } from "@/modules/auth/service";
 import { listCourses } from "@/modules/catalog/service";
 import { getHomeQuestion } from "@/modules/chat/service";
 import { ownedCourseSlugs } from "@/modules/commerce/service";
+import { cta } from "@/lib/analytics-names";
 
 // V5 home (D91). Sections: hero + guide preview, courses, student stories, career coach, FAQ, closing CTA.
 // Gaps against the artboard (see docs/prototype/reuse-map.md row 7):
@@ -111,10 +112,16 @@ export default function HomePage() {
             <span className="text-brand-600">Start the right course.</span>
           </h1>
           <div className="mt-1 flex flex-wrap justify-center gap-2.5">
-            <ButtonLink href="/discover" size="lg">
+            <ButtonLink {...cta("home_hero_start")} href="/discover" size="lg">
               Start with {brand.guideName} <ArrowRight className="size-4" aria-hidden />
             </ButtonLink>
-            <ButtonLink href="#shop" size="lg" variant="secondary" className="whitespace-normal">
+            <ButtonLink
+              {...cta("home_hero_browse")}
+              href="#shop"
+              size="lg"
+              variant="secondary"
+              className="whitespace-normal"
+            >
               I know what I want — browse courses
             </ButtonLink>
           </div>
@@ -149,7 +156,7 @@ export default function HomePage() {
               <p className="flex items-center gap-2 pl-2 text-sm text-muted">
                 <MessageCircle className="size-4 shrink-0" aria-hidden /> Tap an answer to begin
               </p>
-              <ButtonLink href="/discover" size="sm">
+              <ButtonLink {...cta("home_chat_start")} href="/discover" size="sm">
                 Start <ArrowRight className="size-4" aria-hidden />
               </ButtonLink>
             </div>
@@ -177,7 +184,7 @@ export default function HomePage() {
             </Suspense>
           </div>
           <div className="mt-8 flex justify-center">
-            <ButtonLink href="/learn" variant="secondary">
+            <ButtonLink {...cta("home_courses_all")} href="/learn" variant="secondary">
               View all courses <ArrowRight className="size-4" aria-hidden />
             </ButtonLink>
           </div>
@@ -309,7 +316,7 @@ export default function HomePage() {
                   </span>
                 </span>
               </div>
-              <ButtonLink href="/discover" variant="light" className="self-start">
+              <ButtonLink {...cta("home_faq_ask")} href="/discover" variant="light" className="self-start">
                 Ask {brand.guideName} — free <ArrowRight className="size-4" aria-hidden />
               </ButtonLink>
             </div>
@@ -354,7 +361,11 @@ export default function HomePage() {
             Twelve minutes from now, you&apos;ll know yourself a little better.
           </h2>
           <div className="mt-8">
-            <ButtonLink href="/discover" className="min-h-[58px] bg-brand-500 px-8 text-[17px] hover:bg-brand-600">
+            <ButtonLink
+              {...cta("home_closing_start")}
+              href="/discover"
+              className="min-h-[58px] bg-brand-500 px-8 text-[17px] hover:bg-brand-600"
+            >
               Start free discovery
             </ButtonLink>
           </div>

@@ -6,6 +6,7 @@ import { startGuestSession } from "@/modules/auth/actions";
 import { authMessage } from "@/components/auth/messages";
 import { useTurnstile } from "@/components/auth/use-turnstile";
 import { Button } from "@/components/ui/button";
+import { cta } from "@/lib/analytics-names";
 
 // What a visitor with no session sees on /discover (D78): nothing to press. The guest session is made for them as the
 // page opens (still behind the invisible bot check, which the server verifies) and the chat appears. Only if that
@@ -55,7 +56,7 @@ export function GuestStart({
           <p role="alert" className="mt-4 text-sm font-medium text-danger">
             {error}
           </p>
-          <Button size="lg" className="mt-8" onClick={start} disabled={pending}>
+          <Button {...cta("discover_retry")} size="lg" className="mt-8" onClick={start} disabled={pending}>
             {pending ? "Starting…" : button}
           </Button>
         </>

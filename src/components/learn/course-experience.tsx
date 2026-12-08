@@ -26,6 +26,7 @@ import { LazyCheckoutModal } from "./lazy-checkout-modal";
 import { OfferHint } from "./offer-hint";
 import { DEMO_NOT_FOR_SALE, useSamplesForSale } from "./sales-context";
 import { VideoPlayer } from "./video-player";
+import { cta } from "@/lib/analytics-names";
 
 const RESOURCE_ICON: Record<ResourceType, LucideIcon> = {
   PDF: FileText,
@@ -99,7 +100,7 @@ export function CourseExperience({
 
   const samplesOn = useSamplesForSale();
   const unlockButton = samplesOn ? (
-    <Button onClick={() => setCheckout({ kind: "course", slug })} className="shrink-0">
+    <Button {...cta("course_unlock")} onClick={() => setCheckout({ kind: "course", slug })} className="shrink-0">
       Unlock full course
     </Button>
   ) : (

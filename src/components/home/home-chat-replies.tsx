@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { forgetHomeAnswer, keepHomeAnswer } from "./home-answer";
+import { cta } from "@/lib/analytics-names";
 
 // The quick replies of the Home preview card (D87). Each is a plain link to /discover (it still works without
 // JavaScript); a tap also keeps the option id in this tab so the quiz does not ask the same question again.
@@ -13,6 +14,7 @@ export function HomeChatReplies({ options }: { options: { id: string; label: str
     <div className="mt-1 flex flex-wrap gap-2" data-testid="home-replies">
       {options.map((o) => (
         <Link
+          {...cta("home_chat_reply")}
           key={o.id}
           href="/discover"
           onClick={() => keepHomeAnswer(o.id)}

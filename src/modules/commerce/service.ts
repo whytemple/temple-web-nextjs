@@ -6,8 +6,7 @@
 // - A payment is granted by the browser confirm (signature checked) OR the webhook; both are idempotent, and the
 //   guarded status update lets exactly one of them through.
 // - Logs and analytics carry order ids and fixed reasons only: no names, phones, emails or coupon codes.
-import { createHash } from "node:crypto";
-import { analytics } from "@/integrations/analytics";
+import type { DiscountKind } from "@/integrations/analytics";
 import { payments as defaultPayments, type PaymentEvent, type PaymentsProvider } from "@/integrations/payments";
 import type { CheckoutParams } from "@/integrations/payments";
 import { queue } from "@/integrations/queue";
@@ -19,6 +18,7 @@ import {
   getUserNames,
   learnerPhoneKey,
   phoneKeys,
+  trackEvent,
   type BuyerContact,
   type SessionView,
 } from "@/modules/auth/service";
@@ -114,7 +114,8 @@ export type CommerceDeps = {
   /** The build environment (NODE_ENV). With `provider` it decides whether sample courses can be sold (T3a). */
   nodeEnv: string;
   enqueue: (job: string, payload: object, options?: { singletonKey?: string }) => Promise<void>;
-  track: typeof analytics.track;
+  /** Analytics (D112). The buyer is passed as `{ userId }`: always a verified learner here (D83). */
+  track: typeof trackEvent;
   now: () => Date;
   /** The buyer's name, contact email and phone (PII), read through auth's service (D101). */
   buyerContact: (userId: string) => Promise<BuyerContact>;
@@ -129,7 +130,7 @@ const defaults = (): CommerceDeps => ({
   provider: env.PAYMENTS_PROVIDER,
   nodeEnv: env.NODE_ENV,
   enqueue: (job, payload, options) => queue.enqueue(job, payload, options),
-  track: (sessionId, event, props) => analytics.track(sessionId, event, props),
+  track: trackEvent,
   now: () => new Date(),
 });
 const withDefaults = (deps?: Partial<CommerceDeps>): CommerceDeps => ({ ...defaults(), ...deps });
@@ -140,15 +141,17 @@ export function samplesForSale(deps?: Partial<Pick<CommerceDeps, "nodeEnv" | "pr
   return samplesSellable(d.nodeEnv, d.provider);
 }
 
-/** Pseudonymous analytics id for a user: a hash, never the raw id. */
-const analyticsId = (userId: string) => createHash("sha256").update(`commerce:${userId}`).digest("hex").slice(0, 32);
 const productId = (kind: ProductKind, slug: string) => `${kind}:${slug}`;
+
+/** The kind of code on an order, for analytics: never the code itself. */
+const discountKind = (order: { couponId: string | null; offerCodeId: string | null }): DiscountKind =>
+  order.offerCodeId ? "institution" : order.couponId ? "coupon" : "none";
 
 /** Analytics must never break a payment: failures are logged (no props) and dropped. */
 function track(deps: CommerceDeps, ...args: Parameters<CommerceDeps["track"]>) {
   void Promise.resolve()
     .then(() => deps.track(...args))
-    .catch(() => logger.warn("analytics event dropped", { event: args[1] }));
+    .catch(() => logger.warn("analytics event dropped", { event: args[0] }));
 }
 
 const toRule = (row: repo.CouponRow): CouponRule => ({
@@ -535,7 +538,12 @@ export async function startCheckout(
       notes: { orderId: order.id },
     });
     await repo.setProviderRef(order.id, gateway.providerRef, now);
-    track(d, analyticsId(userId), "checkout_started", { productId: pid, amountPaise: price.amountPaise });
+    track(
+      d,
+      "checkout_started",
+      { productId: pid, amountPaise: price.amountPaise, discount: discountKind(order) },
+      { userId },
+    );
     // The prefill is added here, after the gateway call, so personal data never reaches the gateway's order API or notes.
     const checkout: CheckoutParams = {
       ...gateway.checkout,
@@ -549,11 +557,16 @@ export async function startCheckout(
       orderId: order.id,
       errorName: err instanceof Error ? err.name : "unknown",
     });
-    track(d, analyticsId(userId), "payment_failed", {
-      productId: pid,
-      amountPaise: price.amountPaise,
-      gatewayResult: "gateway_error",
-    });
+    track(
+      d,
+      "payment_failed",
+      {
+        productId: pid,
+        amountPaise: price.amountPaise,
+        gatewayResult: "gateway_error",
+      },
+      { userId },
+    );
     return { ok: false, code: "gateway_error" };
   }
 }
@@ -575,11 +588,18 @@ async function afterPaid(order: repo.OrderRow, d: CommerceDeps) {
   } catch (err) {
     logger.error("receipt not queued", { orderId: order.id, errorName: err instanceof Error ? err.name : "unknown" });
   }
-  track(d, analyticsId(order.userId), "payment_succeeded", {
-    productId: productId(order.productKind, order.productSlug),
-    amountPaise: order.amountPaise,
-    gatewayResult: order.provider === FREE_PROVIDER ? "free" : "paid",
-  });
+  track(
+    d,
+    "payment_succeeded",
+    {
+      productId: productId(order.productKind, order.productSlug),
+      amountPaise: order.amountPaise,
+      gatewayResult: order.provider === FREE_PROVIDER ? "free" : "paid",
+      discount: discountKind(order),
+    },
+    // Often the webhook: no browser, so the learner id alone joins this to their journey (D112).
+    { userId: order.userId },
+  );
 }
 
 /** The provider of a ₹0 enrolment: no gateway was involved (D105). */
@@ -725,11 +745,16 @@ export async function applyPaymentEvent(event: PaymentEvent, deps?: Partial<Comm
         ? await repo.findOrderByProviderRef(d.provider, event.providerRef, tx)
         : undefined;
       if (order && (await repo.markFailedIfCreated(order.id, now, tx))) {
-        track(d, analyticsId(order.userId), "payment_failed", {
-          productId: productId(order.productKind, order.productSlug),
-          amountPaise: order.amountPaise,
-          gatewayResult: "failed",
-        });
+        track(
+          d,
+          "payment_failed",
+          {
+            productId: productId(order.productKind, order.productSlug),
+            amountPaise: order.amountPaise,
+            gatewayResult: "failed",
+          },
+          { userId: order.userId },
+        );
       }
       return undefined;
     }
@@ -789,11 +814,16 @@ export async function cancelCheckout(
   const order = await repo.getOrderForUser(orderId, userId);
   if (!order) return { ok: false, code: "not_found" };
   if (order.status === "created") {
-    track(d, analyticsId(userId), "payment_failed", {
-      productId: productId(order.productKind, order.productSlug),
-      amountPaise: order.amountPaise,
-      gatewayResult: "dismissed",
-    });
+    track(
+      d,
+      "payment_failed",
+      {
+        productId: productId(order.productKind, order.productSlug),
+        amountPaise: order.amountPaise,
+        gatewayResult: "dismissed",
+      },
+      { userId },
+    );
   }
   return { ok: true, status: order.status };
 }

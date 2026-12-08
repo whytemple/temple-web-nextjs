@@ -1,14 +1,9 @@
-// Analytics for video (preview_played, lesson_completed). A side effect: it must never slow down, fail or retry the
-// learner's request, so errors are logged (no personal data) and swallowed. Properties are ids only; never the
-// watermark id, a URL, a name or a phone.
-import { analytics, type EventMap, type EventName } from "@/integrations/analytics";
-import { logger } from "@/lib/logger";
+// Analytics for video (preview_played, lesson_completed, resource_downloaded). Properties are ids only; never the
+// watermark id, a URL, a name or a phone. Who it is comes from the request (D112); pass `as.userId` for the verified
+// learner the caller already checked. Never waits, never throws (auth's trackEvent).
+import type { EventMap, EventName } from "@/integrations/analytics";
+import { trackEvent, type TrackAs } from "@/modules/auth/service";
 
-export function trackVideo<E extends EventName>(sessionId: string, event: E, props: EventMap[E]): void {
-  const onError = (err: unknown) => logger.warn("analytics event failed", { event, error: err });
-  try {
-    void Promise.resolve(analytics.track(sessionId, event, props)).catch(onError);
-  } catch (err) {
-    onError(err);
-  }
+export function trackVideo<E extends EventName>(event: E, props: EventMap[E], as?: TrackAs): void {
+  trackEvent(event, props, as);
 }

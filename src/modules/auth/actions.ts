@@ -7,7 +7,6 @@ import { parseSetCookieHeader, toCookieOptions } from "better-auth/cookies";
 import { randomBytes } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { z } from "zod";
-import { analytics } from "@/integrations/analytics";
 import { env } from "@/lib/env";
 import { logger } from "@/lib/logger";
 import { auth } from "./auth";
@@ -30,12 +29,12 @@ import {
   getUserRole,
   lockNumber,
   peekSend,
-  phoneHash,
   recordVerifyFail,
   reserveWindow,
   setUserRole,
 } from "./repo";
 import { roleForPhone } from "./roles";
+import { trackEvent } from "./service";
 import type { ActionResult, SendOtpOk, VerifyOtpOk } from "./types";
 
 const sendSchema = z.object({ phone: z.string().max(32), captchaToken: z.string().min(1).max(4096) });
@@ -44,9 +43,6 @@ const verifySchema = z.object({
   code: z.string().regex(/^\d{6}$/),
   next: z.string().max(512).optional(),
 });
-
-// Funnel id for otp_* events: an HMAC prefix of the number, so events link up but never carry the number.
-const funnelId = (phone: string) => `otp-${phoneHash(phone).slice(0, 16)}`;
 
 // A random id in an httpOnly cookie marks one browser (D74). Only its HMAC is stored. Anyone can clear it, so this stops
 // one person hammering one browser, not a bot: the IP limit, the bot check and the spend cutoff cover that.
@@ -82,7 +78,7 @@ export async function sendOtp(input: unknown): Promise<ActionResult<SendOtpOk>> 
   // caller's own cookie, so it cannot be used against anyone else.
   const device = await reserveWindow(deviceKey(await deviceIdFor()), deviceDailyCap(env.NODE_ENV), new Date());
   if (!device.ok) {
-    await analytics.track(funnelId(phone), "otp_sent", { result: "failed", attempt: 1 });
+    trackEvent("otp_sent", { result: "failed", attempt: 1 });
     return { ok: false, code: "device_limit", retryAfterSec: device.retryAfterSec };
   }
 
@@ -108,11 +104,11 @@ export async function sendOtp(input: unknown): Promise<ActionResult<SendOtpOk>> 
     const body = await response.json().catch(() => null);
     const failure = mapSendFailure(response.status, body, response.headers.get("x-retry-after"));
     if (failure.code === "unknown") logger.error("otp send failed", { status: response.status });
-    await analytics.track(funnelId(phone), "otp_sent", { result: "failed", attempt: 1 });
+    trackEvent("otp_sent", { result: "failed", attempt: 1 });
     return { ok: false, ...failure };
   }
 
-  await analytics.track(funnelId(phone), "otp_sent", { result: "ok", attempt: 1 });
+  trackEvent("otp_sent", { result: "ok", attempt: 1 });
   return { ok: true, resendAfterSec: RESEND_COOLDOWN_SEC, expiresInSec: OTP_EXPIRES_SEC };
 }
 
@@ -137,8 +133,10 @@ export async function verifyOtp(input: unknown): Promise<ActionResult<VerifyOtpO
       const wanted = roleForPhone(phone);
       if ((await getUserRole(userId)) !== wanted) await setUserRole(userId, wanted);
     }
-    await analytics.track(funnelId(phone), "otp_verified", { result: "ok", attempt: 1 });
-    return { ok: true, isNewUser: existingUserId === null, next: safeNextPath(parsed.data.next) };
+    // The moment a browser becomes a known learner: this event links its earlier anonymous events to them (D112).
+    const isNewUser = existingUserId === null;
+    trackEvent("otp_verified", { result: "ok", attempt: 1, isNewUser }, userId ? { userId } : {});
+    return { ok: true, isNewUser, next: safeNextPath(parsed.data.next) };
   } catch (err) {
     if (!isAPIError(err)) {
       logger.error("otp verify crashed", { error: err });
@@ -150,14 +148,14 @@ export async function verifyOtp(input: unknown): Promise<ActionResult<VerifyOtpO
       attempt = await recordVerifyFail(phone);
       if (attempt >= OTP_MAX_ATTEMPTS) {
         await lockNumber(phone, new Date());
-        await analytics.track(funnelId(phone), "otp_verified", { result: "failed", attempt });
+        trackEvent("otp_verified", { result: "failed", attempt });
         return { ok: false, code: "locked", retryAfterSec: LOCK_SEC };
       }
     } else if (failure.code === "locked") {
       await lockNumber(phone, new Date());
       return { ok: false, code: "locked", retryAfterSec: LOCK_SEC };
     }
-    await analytics.track(funnelId(phone), "otp_verified", { result: "failed", attempt });
+    trackEvent("otp_verified", { result: "failed", attempt });
     return { ok: false, ...failure };
   }
 }
@@ -274,9 +272,8 @@ export async function startGuestSession(input: unknown): Promise<ActionResult> {
   for (const [name, attr] of parseSetCookieHeader(response.headers.get("set-cookie") ?? "")) {
     jar.set(name, attr.value, toCookieOptions(attr));
   }
-  // Funnel: the session id is the guest's random id (no personal data); the quiz attempt id takes over from here.
-  const created = (await response.json().catch(() => null)) as { user?: { id?: string } } | null;
-  if (created?.user?.id) await analytics.track(created.user.id, "guest_started", {});
+  // Funnel: a guest is only ever this browser in analytics (D112), never a user id.
+  trackEvent("guest_started", {});
   return { ok: true };
 }
 

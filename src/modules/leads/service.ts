@@ -4,7 +4,7 @@
 // parent or guardian), never asked; consent wording follows that role and its version is stored; a learner has at most
 // one NEW request at a time, so repeat taps make one lead and the team is told once.
 import { logger } from "@/lib/logger";
-import type { SessionView } from "@/modules/auth/service";
+import { trackEvent, type SessionView } from "@/modules/auth/service";
 import { getCallbackContext } from "@/modules/chat/service";
 import { EXPORT_LIMIT, LEADS_PAGE_SIZE, pageCountFor, type LeadFilters, type StatusFilter } from "./admin-leads";
 import { CURRENT_CONSENT } from "./consent-copy";
@@ -98,6 +98,8 @@ export async function createCallback(
     consentVersion: CURRENT_CONSENT.version,
   });
   if (created) {
+    // Only the call that made the lead counts (repeat taps return the same lead). The source only: no phone, no time.
+    trackEvent("lead_created", { source }, { userId: learner.userId });
     try {
       await options.notify?.(created.id);
     } catch (err) {

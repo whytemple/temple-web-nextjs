@@ -40,7 +40,6 @@ export async function getPlayback(input: {
   lessonId: string;
   userId: string | null;
   ip: string;
-  anonymousId?: string;
 }): Promise<PlaybackResult> {
   if (!s.lessonId.safeParse(input.lessonId).success) return { ok: false, code: "not_found" };
   const gate = await checkAccess(input.lessonId, input.userId);
@@ -64,10 +63,8 @@ export async function getPlayback(input: {
     const saved = await repo.getProgress(input.userId, lesson.id);
     resumeSec = resumePosition(saved?.positionSec, current.durationSec ?? 0);
   } else if (lesson.isPreview) {
-    const anonymousId = s.getPlaybackInput.shape.anonymousId.safeParse(input.anonymousId);
-    if (anonymousId.success && anonymousId.data) {
-      trackVideo(anonymousId.data, "preview_played", { courseId: lesson.courseSlug });
-    }
+    // Logged-out preview (D66): counted under the browser's visitor cookie (D112).
+    trackVideo("preview_played", { courseId: lesson.courseSlug });
   }
   return { ok: true, url, expiresAt: expiresAt.toISOString(), resumeSec, watermarkId };
 }
@@ -96,7 +93,7 @@ export async function saveProgress(input: {
   await repo.upsertPosition(input.userId, lessonId, position, now);
   if (durationSec > 0 && isCompleted(position, durationSec)) {
     if (await repo.markCompletedOnce(input.userId, lessonId, now)) {
-      trackVideo(input.userId, "lesson_completed", { courseId: gate.lesson.courseSlug, lessonId });
+      trackVideo("lesson_completed", { courseId: gate.lesson.courseSlug, lessonId }, { userId: input.userId });
     }
   }
   return { ok: true };
