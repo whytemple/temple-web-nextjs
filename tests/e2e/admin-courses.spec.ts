@@ -48,11 +48,22 @@ test.describe("admin: add, edit, publish and unpublish a course", () => {
       await expect(dialog.getByLabel("List price (₹)")).toHaveCount(0); // one price only (D100)
       await dialog.getByLabel("Instructor name").fill("Priya Sharma");
 
+      // Priority: 1 to 50, starts at 50, and a value outside the range is refused with a plain message.
+      const priority = dialog.getByLabel("Priority (1 to 50)");
+      await expect(priority).toHaveValue("50");
+      await priority.fill("51");
+      await dialog.getByRole("button", { name: "Create course" }).click();
+      await expect(dialog.getByText("Enter a whole number from 1 to 50.")).toBeVisible();
+      await priority.fill("5");
+
       // Interest chips: strongest first, at most three.
       const interests = dialog.getByTestId("course-interests");
       for (const name of ["Enterprising", "Social", "Conventional"])
         await interests.getByRole("button", { name }).click();
       await expect(interests.getByRole("button", { name: /1\. Enterprising/ })).toHaveAttribute("aria-pressed", "true");
+      await expect(dialog.getByTestId("course-interests-preview")).toContainText(
+        "Enterprising or Social or Conventional",
+      );
       await interests.getByRole("button", { name: "Artistic" }).click(); // a fourth is ignored
       await expect(interests.getByRole("button", { name: "Artistic" })).toHaveAttribute("aria-pressed", "false");
 

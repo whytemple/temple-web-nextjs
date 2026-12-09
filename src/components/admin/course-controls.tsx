@@ -72,8 +72,14 @@ export function CourseControls({ course, extra }: { course: CourseSummary; extra
       <p className="text-sm text-muted" data-testid="course-state-hint">
         {published
           ? "Unpublishing hides the course from learners. Nothing is deleted, and people who bought it keep their access."
-          : "Only admins can see a draft. Publishing needs at least one published lesson and puts the course in the catalog."}
+          : "Only admins can see a draft. Publishing needs a price, at least one published lesson and at least one interest, and puts the course in the catalog."}
       </p>
+      {published && course.riasecTypes.length === 0 && (
+        <p className="text-sm font-medium text-sun-700" data-testid="course-no-interests">
+          No interests set: no learner&apos;s career report will suggest this course. Use Edit details to pick at least
+          one.
+        </p>
+      )}
       {error && (
         <p role="alert" className="text-sm font-medium text-danger" data-testid="course-error">
           {error}
