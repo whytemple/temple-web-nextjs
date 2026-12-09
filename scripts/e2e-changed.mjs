@@ -18,7 +18,10 @@ const LEARNER_SPECS = new Set([
 
 // First column: a changed path. Second: the specs that exercise it. Keep in step with the module layout.
 const MAP = [
-  [/^src\/(modules\/auth\/|proxy\.ts)/, ["auth.spec.ts", "admin-login.spec.ts", "admin-course-access.spec.ts"]],
+  [
+    /^src\/(modules\/auth\/|proxy\.ts)/,
+    ["auth.spec.ts", "admin-login.spec.ts", "admin-course-access.spec.ts", "help-profile.spec.ts"],
+  ],
   [/^src\/(modules\/chat\/|app\/\(quiz\)\/)/, ["chat.spec.ts", "guest-flow.spec.ts", "report.spec.ts"]],
   [/^src\/modules\/commerce\//, ["checkout.spec.ts"]],
   [
@@ -33,6 +36,10 @@ const MAP = [
   ],
   [/^src\/components\/admin\//, ["admin-courses.spec.ts", "admin-workbench.spec.ts", "admin-course-access.spec.ts"]],
   [/^src\/components\/learn\//, ["learner-lesson-details.spec.ts", "resume-my-learning.spec.ts", "checkout.spec.ts"]],
+  [
+    /^src\/(modules\/content\/|components\/help\/|app\/\(admin\)\/admin\/help\/|app\/\(public\)\/help\/|app\/\(learner\)\/my-self\/profile\/)/,
+    ["help-profile.spec.ts", "home.spec.ts"],
+  ],
   [/^src\/modules\/leads\//, ["callbacks-admin.spec.ts", "report.spec.ts"]],
   [/^src\/app\/\(public\)\//, ["home.spec.ts", "mobile-menu.spec.ts", "checkout.spec.ts"]],
 ];

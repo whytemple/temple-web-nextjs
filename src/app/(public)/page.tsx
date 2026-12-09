@@ -1,6 +1,7 @@
 import { Suspense } from "react";
-import { ArrowRight, Check, ChevronDown, ClipboardList, Compass, MessageCircle, Route } from "lucide-react";
+import { ArrowRight, ClipboardList, Compass, MessageCircle, Route } from "lucide-react";
 import { CoachCallbackPlaceholder } from "@/components/home/coach-callback";
+import { HomeFaq } from "@/components/help/home-faq";
 import { CoachCallbackSession } from "@/components/home/coach-callback-session";
 import { HomeChatReplies } from "@/components/home/home-chat-replies";
 import { StoryRail } from "@/components/home/story-rail";
@@ -30,31 +31,6 @@ const SHOP_COURSE_COUNT = 8;
 // The bot-check site key for the checkout's OTP step behind the course cards' Buy now (public; the test key outside
 // production, as on /login).
 const SITE_KEY = env.TURNSTILE_SITE_KEY ?? "1x00000000000000000000BB";
-
-const FAQ = [
-  {
-    q: `What is ${brand.guideName}?`,
-    a: `${brand.guideName} is our career guide. You answer a short set of questions, and ${brand.guideName} turns your answers into a career report. The questions are fixed and reviewed by people, so nothing is made up on the way.`,
-  },
-  {
-    q: "Is career discovery really free?",
-    a: "Yes. The conversation and your report are free during launch. You only pay if you choose to buy a course.",
-  },
-  {
-    q: "How long does it take?",
-    a: "About 12 minutes. You can stop and come back later, and your answers are saved.",
-  },
-  {
-    q: "Can I try a course before I buy?",
-    a: "Yes. The first lesson of every course is free to watch, so you can see if the teaching style suits you.",
-  },
-  {
-    q: "Is my information private?",
-    a: "We keep only what we need: your answers and your phone number. We do not sell your data and we do not use advertising trackers.",
-  },
-];
-
-const FACTS = ["Career discovery is free during launch", "First lesson of every course is free"];
 
 const COACH_POINTS = [
   {
@@ -264,85 +240,9 @@ export default function HomePage() {
       </section>
 
       {/* ---------------- FAQ ---------------- */}
-      <section id="faq" className="scroll-mt-20 border-y border-line bg-white py-18">
-        <div className="mx-auto flex max-w-[1200px] flex-wrap gap-[clamp(32px,5vw,72px)] px-[clamp(18px,4vw,48px)]">
-          <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-6 self-start max-[860px]:gap-5.5 min-[861px]:sticky min-[861px]:top-24">
-            <div>
-              <Eyebrow className="mb-3.5">FAQ</Eyebrow>
-              <h2 className="font-display text-[clamp(30px,3.8vw,46px)] leading-[1.1] font-normal tracking-[-1px] text-ink">
-                Questions, answered.
-              </h2>
-              <p className="mt-4 max-w-[380px] text-[clamp(16px,1.5vw,18px)] leading-relaxed text-body">
-                What students and parents ask us most before they start.
-              </p>
-            </div>
-            <ul className="flex flex-col gap-3">
-              {FACTS.map((f) => (
-                <li key={f} className="flex items-center gap-3 text-[15px] font-semibold text-ink">
-                  <i
-                    aria-hidden
-                    className="grid size-7 flex-none place-items-center rounded-full bg-brand-100 not-italic"
-                  >
-                    <Check className="size-4 text-brand-600" strokeWidth={2.5} />
-                  </i>
-                  {f}
-                </li>
-              ))}
-            </ul>
-            <div className="relative isolate flex flex-col gap-4.5 overflow-hidden rounded-3xl bg-brand-950 p-6 text-white">
-              <span
-                aria-hidden
-                className="absolute -top-20 -right-20 -z-10 size-60 rounded-full bg-[radial-gradient(circle,var(--color-brand-400)_0%,transparent_70%)] opacity-45"
-              />
-              <div className="flex items-center gap-3.5">
-                <span
-                  aria-hidden
-                  className="relative grid size-[46px] flex-none place-items-center rounded-full bg-white ring-4 ring-brand-300/35"
-                >
-                  <LogoMark className="size-6" />
-                  <i className="absolute right-0 bottom-px size-[11px] rounded-full border-2 border-brand-950 bg-success" />
-                </span>
-                <span>
-                  <b className="block text-[17px]">Still curious?</b>
-                  <span className="text-sm text-white/75">
-                    {brand.guideName}, our career guide, answers in seconds.
-                  </span>
-                </span>
-              </div>
-              <ButtonLink href="/discover" variant="light" className="self-start">
-                Ask {brand.guideName} — free <ArrowRight className="size-4" aria-hidden />
-              </ButtonLink>
-            </div>
-          </div>
-
-          <div className="flex min-w-0 flex-[2_1_520px] flex-col gap-3">
-            {FAQ.map((f, i) => (
-              <details
-                key={f.q}
-                name="home-faq"
-                className="group rounded-[20px] border border-line bg-white transition-[border-color,box-shadow] duration-300 open:border-brand-200 open:shadow-lift hover:border-brand-200 [&_summary::-webkit-details-marker]:hidden"
-              >
-                <summary className="flex min-h-11 cursor-pointer list-none items-center gap-4 px-5.5 py-5 text-left text-[17px] font-bold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">
-                  <span
-                    aria-hidden
-                    className="grid size-[34px] flex-none place-items-center rounded-[10px] bg-mist text-[13px] font-bold text-muted transition-colors group-open:bg-brand-100 group-open:text-brand-800"
-                  >
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  <span className="flex-1">{f.q}</span>
-                  <span
-                    aria-hidden
-                    className="grid size-9 flex-none place-items-center rounded-full bg-mist text-ink transition-[transform,background-color,color] duration-300 group-open:rotate-180 group-open:bg-brand-500 group-open:text-white motion-reduce:transition-none"
-                  >
-                    <ChevronDown className="size-5" />
-                  </span>
-                </summary>
-                <p className="px-5.5 pb-5.5 text-base leading-relaxed text-body min-[641px]:pl-18">{f.a}</p>
-              </details>
-            ))}
-          </div>
-        </div>
-      </section>
+      <Suspense fallback={null}>
+        <HomeFaq />
+      </Suspense>
 
       {/* ---------------- Closing CTA ---------------- */}
       <section className="bg-brand-950 py-18 text-white">

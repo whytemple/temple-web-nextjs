@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, CreditCard, PhoneCall, TicketPercent, Users, type LucideIcon } from "lucide-react";
+import { BookOpen, CircleHelp, CreditCard, PhoneCall, TicketPercent, Users, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/format";
 
 type Item = { label: string; href: string | null; icon: LucideIcon };
@@ -14,6 +14,7 @@ const ITEMS: Item[] = [
   { label: "Purchases", href: "/admin/purchases", icon: CreditCard },
   { label: "Callbacks", href: "/admin/callbacks", icon: PhoneCall },
   { label: "Coupons", href: "/admin/coupons", icon: TicketPercent },
+  { label: "Help", href: "/admin/help", icon: CircleHelp },
 ];
 
 const row = "flex min-h-11 items-center gap-3 rounded-full px-3 text-sm font-semibold";

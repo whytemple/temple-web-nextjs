@@ -364,6 +364,24 @@ export async function resetOfferBar(): Promise<void> {
 }
 
 /**
+ * Removes every FAQ item and the contact row (E11-S4). Both are shared by the whole site, so the spec that edits them
+ * clears them before and after: a failed run must never leave odd questions on the home page of later tests.
+ */
+export async function resetHelpContent(): Promise<void> {
+  await db().query("delete from faq_items");
+  await db().query("delete from support_contact");
+}
+
+/** The learner's saved profile name and contact email, read straight from the database (E11-S3). */
+export async function profileOf(nationalNumber: string): Promise<{ name: string; contactEmail: string | null }> {
+  const { rows } = await db().query(
+    `select name, "contactEmail" as "contactEmail" from auth_user where "phoneNumber" = $1`,
+    [`+91${nationalNumber}`],
+  );
+  return rows[0];
+}
+
+/**
  * Pretends the helpline-stop cooldown has run out (this learner's stops are moved back an hour; other learners', such as
  * the same test in the other project running at the same time, are left alone), so "Start again" can be tested
  * without waiting. The server measures the cooldown from the saved time, so this is the same as really waiting.

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { ProgressBar } from "@/components/ui/misc";
@@ -91,6 +92,21 @@ export function MyLearning({
           )}
 
           {report && <div className="mt-4">{report}</div>}
+
+          <nav aria-label="Account" className="mt-4 flex flex-wrap gap-x-6" data-testid="my-account-links">
+            <Link
+              href="/my-self/profile"
+              className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 underline-offset-2 hover:underline"
+            >
+              Edit my profile
+            </Link>
+            <Link
+              href="/help"
+              className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 underline-offset-2 hover:underline"
+            >
+              Help and FAQ
+            </Link>
+          </nav>
         </div>
       </section>
 

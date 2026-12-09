@@ -5,7 +5,7 @@ import { helpline } from "@/config/helpline";
 
 // V5 footer, dark single-row form (D91). Privacy, Terms and Refunds links are added when those pages exist.
 const LINKS = [
-  { href: "/#faq", label: "FAQ" },
+  { href: "/help", label: "Help & FAQ" },
   { href: "/learn", label: "Courses" },
 ];
 
