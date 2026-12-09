@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { LoginForm } from "@/components/auth/login-form";
 import { env } from "@/lib/env";
-import { getSession, safeNextPath } from "@/modules/auth/service";
+import { getSession, maySkipLogin, safeNextPath } from "@/modules/auth/service";
 
 export const metadata: Metadata = {
   title: "Log in",
@@ -13,7 +13,9 @@ export const metadata: Metadata = {
 async function LoginGate({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
   const { next: rawNext } = await searchParams;
   const next = safeNextPath(Array.isArray(rawNext) ? rawNext[0] : rawNext);
-  if (await getSession()) redirect(next);
+  // A learner sent here for the admin area still sees the form, so an admin number can log in (see maySkipLogin).
+  const session = await getSession();
+  if (maySkipLogin(session?.role, next)) redirect(next);
   // Dev falls back to Cloudflare's public test key (always passes). Production requires real keys (env schema).
   return <LoginForm next={next} siteKey={env.TURNSTILE_SITE_KEY ?? "1x00000000000000000000BB"} />;
 }

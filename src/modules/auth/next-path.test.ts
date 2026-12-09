@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { safeNextPath } from "./next-path";
+import { maySkipLogin, safeNextPath } from "./next-path";
 
 describe("safeNextPath", () => {
   it("keeps same-site relative paths with query", () => {
@@ -43,5 +43,23 @@ describe("safeNextPath", () => {
   it("falls back for null and undefined, and honours a custom fallback", () => {
     expect(safeNextPath(null)).toBe("/discover");
     expect(safeNextPath(undefined, "/my-self")).toBe("/my-self");
+  });
+});
+
+describe("maySkipLogin", () => {
+  it("never skips when nobody is logged in", () => {
+    expect(maySkipLogin(undefined, "/discover")).toBe(false);
+  });
+  it("skips for a learner going to a learner page, and for an admin going anywhere", () => {
+    expect(maySkipLogin("learner", "/discover")).toBe(true);
+    expect(maySkipLogin("admin", "/admin/callbacks")).toBe(true);
+    expect(maySkipLogin("admin", "/discover")).toBe(true);
+  });
+  it("shows the form to a learner sent to the admin area, so an admin number can log in", () => {
+    expect(maySkipLogin("learner", "/admin/callbacks")).toBe(false);
+    expect(maySkipLogin("learner", "/admin")).toBe(false);
+    expect(maySkipLogin("learner", "/admin?x=1")).toBe(false);
+    // A path that only starts with the letters "admin" is not the admin area.
+    expect(maySkipLogin("learner", "/administration")).toBe(true);
   });
 });

@@ -34,3 +34,14 @@ export function safeNextPath(raw: string | null | undefined, fallback = DEFAULT_
     return fallback;
   }
 }
+
+/**
+ * Whether the phone login page may skip its form and send a logged-in person straight to `next`. Not when `next` is in
+ * the admin area and they are only a learner: that redirect would bounce them to the home page, and an admin who holds
+ * a learner session in the same browser could never reach the phone login.
+ */
+export function maySkipLogin(role: "admin" | "learner" | undefined, next: string): boolean {
+  if (!role) return false;
+  const inAdminArea = next === "/admin" || next.startsWith("/admin/") || next.startsWith("/admin?");
+  return role === "admin" || !inAdminArea;
+}
