@@ -115,6 +115,10 @@ test.describe("admin: add, edit, publish and unpublish a course", () => {
       await expect(page.getByTestId("course-error")).toHaveCount(0);
       await visitorPage.goto(`/learn/${slug}`);
       await expect(visitorPage.getByRole("heading", { level: 1 })).toContainText(title);
+      // The instructor shows quietly under the title ("Taught by"), as plain text.
+      await expect(visitorPage.locator('[data-testid="instructor"]:visible').first()).toHaveText(
+        /Taught by\s*Priya Sharma/,
+      );
       // A published course carries no Draft strip, not even for an admin.
       await page.goto(`/learn/${slug}`);
       await expect(page.getByRole("heading", { level: 1 })).toContainText(title);
@@ -156,6 +160,7 @@ test.describe("admin: add, edit, publish and unpublish a course", () => {
       await visitorPage.goto("/learn");
       const card = visitorPage.locator("article:visible").filter({ has: visitorPage.locator("h3"), hasText: title });
       await expect(card.getByTestId("course-cover")).toHaveAttribute("src", new RegExp(`/covers/${slug}/`));
+      await expect(card.getByTestId("instructor")).toContainText("Priya Sharma"); // the name on the card, no "Taught by"
 
       // Replacing it swaps the image; removing it brings back the generated art.
       await input.setInputFiles({

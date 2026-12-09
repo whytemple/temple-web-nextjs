@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { ProgressBar } from "@/components/ui/misc";
 import { useToast } from "@/components/ui/toast";
+import { InstructorByline } from "./instructor-byline";
 import { allLessons, getCourse, type Course, type ResourceType } from "@/modules/catalog/courses";
 import { cn, formatMinutes, formatPrice } from "@/lib/format";
 import { actions, useAppState } from "@/lib/store";
@@ -124,6 +125,7 @@ export function CourseExperience({
             <p className="text-[15px] text-muted">
               {lessons.length} lessons · {course.hours} hrs · {course.level} · Video course, watch anytime
             </p>
+            <InstructorByline name={course.instructor.name} lead="Taught by" className="mt-3" />
           </div>
 
           {!hydrated ? null : owned ? (

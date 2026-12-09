@@ -9,6 +9,7 @@ import { getCourse, type CourseCategory } from "@/modules/catalog/courses";
 import type { CourseSummary } from "@/modules/catalog/types";
 import { cn, formatHours, formatPrice } from "@/lib/format";
 import { useAppState } from "@/lib/store";
+import { InstructorByline } from "./instructor-byline";
 import { LazyCheckoutModal } from "./lazy-checkout-modal";
 import { useSamplesForSale } from "./sales-context";
 
@@ -139,14 +140,15 @@ export function CourseCard({
 
         <div className="flex flex-1 flex-col gap-2.5 p-5">
           {reason && <p className="text-xs font-semibold text-brand-700">{reason}</p>}
-          <h3 className="text-[19px] leading-tight font-semibold text-ink">
+          <h3 className="line-clamp-2 min-h-[2lh] text-[19px] leading-tight font-semibold text-ink">
             {/* Stretched link: its ::after covers the whole card, so a tap anywhere but Buy now opens the course page. */}
             <Link href={continueHref} className="outline-none after:absolute after:inset-0 after:content-['']">
               {course.title}
             </Link>
           </h3>
-          <p className="line-clamp-3 text-sm leading-normal text-body">{course.tagline}</p>
-          <p className="text-[13px] text-muted">Video course · Watch anytime</p>
+          {/* Two lines reserved for the title and for the tagline, so the instructor line sits at the same height on every card in a row. */}
+          <p className="line-clamp-2 min-h-[2lh] text-sm leading-normal text-body">{course.tagline}</p>
+          <InstructorByline name={course.instructorName} />
 
           <div className="mt-auto border-t border-line pt-3.5">
             {isOwned ? (

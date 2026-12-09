@@ -11,6 +11,7 @@ import type { CourseContentView, LessonView, ProgressView, ResourceView } from "
 import type { Offer } from "@/modules/commerce/types";
 import { CourseTabs } from "./course-tabs";
 import { LazyCheckoutModal } from "./lazy-checkout-modal";
+import { InstructorByline } from "./instructor-byline";
 import { LessonDetails } from "./lesson-details";
 import { LessonNav, type NavTarget } from "./lesson-nav";
 import { OfferHint } from "./offer-hint";
@@ -24,6 +25,7 @@ export type RealCourseInfo = {
   level: string;
   hours: number;
   price: number;
+  instructorName: string;
 };
 
 type Props = {
@@ -147,6 +149,7 @@ export function RealCourseExperience({
                 .filter(Boolean)
                 .join(" · ")}
             </p>
+            <InstructorByline name={course.instructorName} lead="Taught by" className="mt-3" />
           </div>
 
           {owned ? (

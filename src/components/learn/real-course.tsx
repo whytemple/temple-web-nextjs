@@ -70,6 +70,7 @@ export async function RealCourse({
           level: course.level,
           hours: course.hours,
           price: course.price,
+          instructorName: course.instructorName,
         }}
         content={content}
         lessons={lessons}
