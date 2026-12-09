@@ -31,7 +31,7 @@ docs/            this folder
 Modules are created when their first feature lands. Chat data (question sets, scoring rules) lives inside `modules/chat`, not in `lib/` or `config/`.
 
 ## Modules
-Five modules, each owning its data. Admin and analytics are not modules: admin is pages under `app/(admin)/` that call the other modules' services, and analytics is the `track()` call on the analytics integration.
+Six modules, each owning its data. Admin and analytics are not modules: admin is pages under `app/(admin)/` that call the other modules' services, and analytics is the `track()` call on the analytics integration.
 
 | Module | Owns | Outside dependency (via wrapper) |
 |---|---|---|
@@ -40,6 +40,7 @@ Five modules, each owning its data. Admin and analytics are not modules: admin i
 | `catalog` | Courses, lessons, quiz questions, prices, bundles, publish state. Inside it: `video/` (lesson videos, upload, replace and purge; no encoding, D95) and `learning/` (playback authorisation, progress and resume, quiz marking) | `video`, `storage`, `queue` |
 | `commerce` | Products, orders, payments, entitlements, receipts, manual access grant | `payments`, `email` |
 | `leads` | Callback requests, consent flag, instant email alert, Excel export, webhook | `email` |
+| `content` | The Help page's FAQ and the team's contact details, edited in `/admin/help` (D113) | none |
 
 Split a file when it passes about 300 lines; do not pre-split.
 
