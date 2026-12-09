@@ -51,7 +51,7 @@ From the Scope of Work. Dates are "to give" unless stated.
 | Legal review: no age gate with many users under 18 (DPDP Act) | client | open |
 | Report personality cards (15) are **DRAFT text** (D72). Copy the client-approved wording from the client sample page into `report-copy.ts` and remove the draft marker before any real learner sees a report | Us | Before launch | open |
 | Persona copy for the 7 personas (D81, D88): names, taglines, 3 strengths and 2 growth areas each. **DRAFT** in `report-copy.ts` until approved | Us + client | Before launch | open |
-| RIASEC-to-course mapping for the 8 V5 sample courses (D86) is temporary; client supplies the real one (#4665) | Client | with the real courses | open |
+| RIASEC-to-course mapping for the 8 V5 sample courses (D86) is temporary; client supplies the real tags per course (#4665). The rule is built (D114, [specs/course-suggestions.md](specs/course-suggestions.md)); client still to confirm 3/2/1 points, top-3 shown, and the flat-profile fallback | Client | with the real courses | open |
 | V5 Home mini-chat (4 own personas) duplicates Discover: recommend replacing it with a "Start discovery" button | Design + client | before the Home build | open |
 | Legal review of the under-18 consent route (D71): the login/terms line telling parents to log in for a learner under 18, and the age-based consent wording on the callback form. Exact wording needs the client's lawyer | client | open |
 
