@@ -175,7 +175,9 @@ export default function HomePage() {
       </section>
 
       {/* ---------------- Career coach ---------------- */}
-      <section aria-labelledby="h-coach" className="pb-18">
+      {/* id="coach" is the anchor other pages link to (the Help page). It sits on the section, not the heading: a heading
+          inside the card's overflow-hidden panel made the browser scroll that panel and clip the avatar. */}
+      <section id="coach" aria-labelledby="h-coach" className="scroll-mt-20 pb-18">
         <div className="mx-auto max-w-[1200px] px-[clamp(18px,4vw,48px)]">
           <div className="grid overflow-hidden rounded-[28px] border border-line bg-white shadow-glow md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.35fr)]">
             <div className="relative isolate flex flex-col items-start overflow-hidden bg-linear-to-br from-brand-900 to-brand-600 p-[clamp(26px,3.4vw,40px)] text-white">

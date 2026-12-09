@@ -143,6 +143,20 @@ test.describe("help content (admin) and the public Help page", () => {
     await noSideScroll(phone);
   });
 
+  test("Request a callback on the Help page lands on the whole coach card, not scrolled inside it", async ({
+    page,
+  }) => {
+    await page.goto("/help");
+    await page.getByRole("link", { name: "Request a callback" }).click();
+    await expect(page).toHaveURL(/\/#coach$/);
+    // The card must sit right under the header with its avatar showing: a heading anchor inside the card's
+    // overflow-hidden panel once scrolled the panel's content and cut the avatar off.
+    const section = page.locator("#coach");
+    await expect(section).toBeInViewport({ timeout: 15_000 });
+    const avatar = section.locator("div.rounded-full", { hasText: "GS" });
+    await expect(avatar).toBeInViewport({ ratio: 1 });
+  });
+
   test("a learner without a login is sent to /login from the profile page", async ({ page }) => {
     await page.goto("/my-self/profile");
     await expect(page).toHaveURL(/\/login/);

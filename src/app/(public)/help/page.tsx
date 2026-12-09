@@ -66,7 +66,7 @@ async function HelpBody() {
         <section className="rounded-[20px] border border-line bg-white px-5.5 py-5" data-testid="help-callback">
           <h2 className="font-display text-2xl font-normal text-ink">Want a call back?</h2>
           <p className="mt-1 text-sm text-muted">Ask for a call from the team once you have your career report.</p>
-          <ButtonLink href="/#h-coach" variant="secondary" size="sm" className="mt-3">
+          <ButtonLink href="/#coach" variant="secondary" size="sm" className="mt-3">
             Request a callback
           </ButtonLink>
         </section>
