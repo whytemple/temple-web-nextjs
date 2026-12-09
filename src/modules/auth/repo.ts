@@ -255,6 +255,11 @@ export async function findBuyerContact(
   return row ? { name: row.name, email: row.email || null, phone: row.phone ?? null } : null;
 }
 
+/** Saves the profile name and the contact email (null clears it) from the profile page (E11-S3). Never touches the login `email`. */
+export async function setProfile(userId: string, name: string, email: string | null): Promise<void> {
+  await db.update(authUser).set({ name, contactEmail: email, updatedAt: new Date() }).where(eq(authUser.id, userId));
+}
+
 /** Saves the profile name and the contact email together (D101). Never touches the login `email` placeholder. */
 export async function setBuyerContact(userId: string, name: string, email: string): Promise<void> {
   await db.update(authUser).set({ name, contactEmail: email, updatedAt: new Date() }).where(eq(authUser.id, userId));

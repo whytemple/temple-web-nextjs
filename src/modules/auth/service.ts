@@ -16,6 +16,7 @@ import {
   findBuyerContact,
   findNamesByUserIds,
   findContactEmailByUserId,
+  setProfile,
   findPhoneByUserId,
   findUserIdByWatermarkId,
   findWatermarkId,
@@ -279,5 +280,35 @@ export async function updateBuyerContact(
     return { ok: false, code: "invalid_input" };
   }
   await setBuyerContact(userId, name, email);
+  return { ok: true };
+}
+
+export type ProfileView = { name: string; email: string | null; phoneMasked: string };
+
+/** What the profile page shows (E11-S3): name, contact email and the MASKED phone (the raw number never leaves auth). */
+export async function getProfileForEdit(userId: string): Promise<ProfileView> {
+  const contact = await findBuyerContact(userId);
+  return {
+    name: contact?.name ?? "",
+    email: contact?.email ?? null,
+    phoneMasked: contact?.phone ? maskPhone(contact.phone) : "",
+  };
+}
+
+/**
+ * Saves the name and contact email from the profile page (E11-S3). The caller has already run the name check (chat's
+ * validateName); an empty email clears it (checkout asks for one again, D102). Only basic bounds are enforced here.
+ */
+export async function updateProfile(
+  userId: string,
+  profile: { name: string; email: string | null },
+): Promise<ActionResult> {
+  const name = profile.name.trim();
+  if (name.length < 1 || name.length > MAX_NAME_LENGTH) return { ok: false, code: "invalid_input" };
+  const email = profile.email === null ? null : profile.email.trim().toLowerCase();
+  if (email !== null && (email.length < 3 || email.length > MAX_EMAIL_LENGTH || !email.includes("@"))) {
+    return { ok: false, code: "invalid_input" };
+  }
+  await setProfile(userId, name, email);
   return { ok: true };
 }

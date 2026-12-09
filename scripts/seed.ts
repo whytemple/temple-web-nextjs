@@ -97,6 +97,19 @@ async function main() {
     .onConflictDoNothing()
     .returning({ id: offerBar.id });
   console.log(bar.length ? "seed: offer bar added" : "seed: offer bar already there");
+  // Help content (E11-S4): dummy FAQ and contact details, only into an EMPTY table / missing row, so edits made in
+  // /admin/help are kept (and an admin who deleted every question does not get them back on the next seed).
+  const { DEFAULT_CONTACT, DEFAULT_FAQ } = await import("@/modules/content/seed-data");
+  const { faqItems, supportContact } = await import("@/modules/content/schema");
+  const hasFaq = (await db.select({ id: faqItems.id }).from(faqItems).limit(1)).length > 0;
+  if (!hasFaq) await db.insert(faqItems).values(DEFAULT_FAQ.map((f, i) => ({ ...f, position: i + 1 })));
+  console.log(hasFaq ? "seed: FAQ already there" : `seed: ${DEFAULT_FAQ.length} FAQ items added`);
+  const contact = await db
+    .insert(supportContact)
+    .values({ id: 1, ...DEFAULT_CONTACT })
+    .onConflictDoNothing()
+    .returning({ id: supportContact.id });
+  console.log(contact.length ? "seed: support contact added" : "seed: support contact already there");
   console.log(`seed: ${createdLessons} lessons created, ${admins.length} admin account(s) have access to every course`);
 }
 
