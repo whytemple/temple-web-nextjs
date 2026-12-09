@@ -31,6 +31,8 @@ const fromRow = (
   price: row.price,
   instructorName: row.instructorName,
   riasecTypes: row.riasecTypes as CourseSummary["riasecTypes"],
+  priority: row.priority,
+  publishedAt: row.publishedAt?.getTime() ?? 0,
   skills: courseSkillsFromLessons(lessonSkills),
   coverUrl,
 });
@@ -107,7 +109,7 @@ export async function updateCourse(input: unknown): Promise<CourseFormResult> {
   return outcome === "ok" ? { ok: true } : { ok: false, code: outcome };
 }
 
-/** Publishes a real course: needs a price of at least 1 rupee (`no_price`) and at least one published lesson (`no_lessons`). Publishing twice is fine. */
+/** Publishes a real course: needs a price of at least 1 rupee (`no_price`), at least one published lesson (`no_lessons`) and at least one interest tag (`no_interest_tags`). Publishing twice is fine. */
 export async function publishCourse(input: unknown): Promise<CatalogResult> {
   const parsed = s.courseSlugInput.safeParse(input);
   if (!parsed.success) return { ok: false, code: "invalid_input" };

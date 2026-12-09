@@ -12,6 +12,10 @@ export const INSTRUCTOR_NAME_MIN = 2;
 export const INSTRUCTOR_NAME_MAX = 60;
 export const COURSE_PRICE_MAX = 100_000; // whole rupees
 export const MAX_RIASEC_TYPES = 3;
+/** Suggestion priority (docs/specs/course-suggestions.md): 1 is shown first. It only breaks ties between equal matches. */
+export const MIN_PRIORITY = 1;
+export const MAX_PRIORITY = 50;
+export const DEFAULT_PRIORITY = 50;
 
 export const COURSE_LEVELS = ["Beginner", "Intermediate"] as const;
 export type CourseLevel = (typeof COURSE_LEVELS)[number];
@@ -69,6 +73,7 @@ export type CourseDetailsInput = {
   price: unknown;
   instructorName: unknown;
   riasecTypes?: unknown;
+  priority?: unknown;
 };
 
 export type CourseDetails = {
@@ -79,6 +84,7 @@ export type CourseDetails = {
   price: number;
   instructorName: string;
   riasecTypes: RiasecType[];
+  priority: number;
 };
 
 export type CourseDetailsField = keyof CourseDetails;
@@ -94,6 +100,9 @@ function text(value: unknown, min: number, max: number): { value: string } | { e
   if (v.length > max) return { error: "too_long" };
   return { value: v };
 }
+
+const isPriority = (n: unknown): n is number =>
+  typeof n === "number" && Number.isInteger(n) && n >= MIN_PRIORITY && n <= MAX_PRIORITY;
 
 const isPrice = (n: unknown): n is number =>
   typeof n === "number" && Number.isInteger(n) && n >= 0 && n <= COURSE_PRICE_MAX;
@@ -130,6 +139,9 @@ export function validateCourseDetails(input: CourseDetailsInput): CourseDetailsR
     }
   }
 
+  const priority = input.priority === undefined ? DEFAULT_PRIORITY : input.priority;
+  if (!isPriority(priority)) errors.priority = "invalid";
+
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   return {
     ok: true,
@@ -141,16 +153,21 @@ export function validateCourseDetails(input: CourseDetailsInput): CourseDetailsR
       price: input.price as number,
       instructorName: (instructor as { value: string }).value,
       riasecTypes,
+      priority: priority as number,
     },
   };
 }
 
-export type PublishCheck = "ok" | "no_price" | "no_lessons";
+export type PublishCheck = "ok" | "no_price" | "no_lessons" | "no_interest_tags";
 
-/** Whether a course may go live: a price of at least 1 rupee and at least one published, non-trashed lesson. */
-export function checkPublishable(price: number, publishedLessons: number): PublishCheck {
+/**
+ * Whether a course may go live: a price of at least 1 rupee, at least one published, non-trashed lesson, and at least one
+ * interest tag (without one the report never suggests it: docs/specs/course-suggestions.md).
+ */
+export function checkPublishable(price: number, publishedLessons: number, interestTags: number): PublishCheck {
   if (!Number.isInteger(price) || price < 1) return "no_price";
   if (publishedLessons < 1) return "no_lessons";
+  if (interestTags < 1) return "no_interest_tags";
   return "ok";
 }
 

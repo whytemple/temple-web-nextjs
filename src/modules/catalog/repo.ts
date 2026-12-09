@@ -566,7 +566,7 @@ export async function upsertCourseContent(
 export type CourseRow = typeof courses.$inferSelect;
 export type CourseDetailsFields = Pick<
   typeof courses.$inferInsert,
-  "title" | "tagline" | "category" | "level" | "price" | "instructorName" | "riasecTypes"
+  "title" | "tagline" | "category" | "level" | "price" | "instructorName" | "riasecTypes" | "priority"
 >;
 
 export async function getCourseRow(slug: string): Promise<CourseRow | undefined> {
@@ -622,18 +622,18 @@ export async function updateCourseRow(
   });
 }
 
-export type PublishOutcome = "ok" | "not_found" | "no_lessons" | "no_price";
+export type PublishOutcome = "ok" | "not_found" | "no_lessons" | "no_price" | "no_interest_tags";
 
 /**
- * Publishes a course (idempotent), only if it has a price (1 rupee or more) and a published lesson that is not in
- * Trash. The check and the change happen under the course lock, the same one lesson writes take, so a lesson cannot be
+ * Publishes a course (idempotent), only if it has a price (1 rupee or more), a published lesson that is not in
+ * Trash and at least one interest tag. The check and the change happen under the course lock, the same one lesson writes take, so a lesson cannot be
  * removed in between.
  */
 export async function publishCourseRow(slug: string, now: Date): Promise<PublishOutcome> {
   return db.transaction(async (tx) => {
     await lockCourse(tx, slug);
     const [course] = await tx
-      .select({ state: courses.state, price: courses.price })
+      .select({ state: courses.state, price: courses.price, riasecTypes: courses.riasecTypes })
       .from(courses)
       .where(eq(courses.slug, slug));
     if (!course) return "not_found";
@@ -642,7 +642,7 @@ export async function publishCourseRow(slug: string, now: Date): Promise<Publish
       .select({ count: sql<number>`count(*)::int` })
       .from(lessons)
       .where(and(eq(lessons.courseSlug, slug), isNull(lessons.deletedAt), isNotNull(lessons.publishedAt)));
-    const check = checkPublishable(course.price, live?.count ?? 0);
+    const check = checkPublishable(course.price, live?.count ?? 0, course.riasecTypes.length);
     if (check !== "ok") return check;
     await tx
       .update(courses)

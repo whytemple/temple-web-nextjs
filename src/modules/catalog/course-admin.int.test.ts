@@ -160,6 +160,23 @@ describe("createCourse", () => {
   });
 });
 
+describe("priority", () => {
+  it("defaults to 50, is saved and read back, and refuses a value outside 1 to 50", async () => {
+    const slug = newSlug();
+    await createCourse({ slug, ...details });
+    expect((await getCourseSummary(slug))?.priority).toBe(50);
+    expect(await updateCourse({ slug, ...details, priority: 3 })).toEqual({ ok: true });
+    expect((await getCourseSummary(slug))?.priority).toBe(3);
+    for (const bad of [0, 51, 2.5, "7"]) {
+      expect(await updateCourse({ slug, ...details, priority: bad })).toMatchObject({
+        ok: false,
+        code: "invalid_input",
+      });
+    }
+    expect((await getCourseSummary(slug))?.priority).toBe(3);
+  });
+});
+
 describe("updateCourse", () => {
   it("changes the details and never the slug", async () => {
     const slug = newSlug();
@@ -211,6 +228,16 @@ describe("publish and unpublish", () => {
     await seedPublishedLesson(slug, 600);
     expect(await publishCourse({ slug })).toEqual({ ok: true });
     expect((await getCourseSummary(slug))?.state).toBe("published");
+  });
+
+  it("needs at least one interest tag, so a published course can always be suggested", async () => {
+    const slug = newSlug();
+    await createCourse({ slug, ...details, riasecTypes: [] });
+    await seedPublishedLesson(slug, 600);
+    expect(await publishCourse({ slug })).toEqual({ ok: false, code: "no_interest_tags" });
+    expect((await getCourseSummary(slug))?.state).toBe("draft");
+    await updateCourse({ slug, ...details, riasecTypes: ["S"] });
+    expect(await publishCourse({ slug })).toEqual({ ok: true });
   });
 
   it("is safe to repeat, and unpublish hides the course without deleting anything", async () => {
@@ -447,12 +474,30 @@ describe("course suggestions for the report", () => {
     expect(slugs.indexOf(live)).toBeLessThan(slugs.indexOf(SAMPLE) === -1 ? Infinity : slugs.indexOf(SAMPLE));
   });
 
-  it("never suggests a real course with no interest types", async () => {
+  it("never suggests a published real course whose interest types were cleared", async () => {
     const slug = newSlug();
-    await createCourse({ slug, ...details, riasecTypes: [] });
+    await createCourse({ slug, ...details });
     await seedPublishedLesson(slug, 600);
-    await publishCourse({ slug });
+    expect(await publishCourse({ slug })).toEqual({ ok: true });
+    // Saving a live course with no tags is allowed (no forced change); it just drops out of every report.
+    expect(await updateCourse({ slug, ...details, riasecTypes: [] })).toEqual({ ok: true });
+    expect((await getCourseSummary(slug))?.state).toBe("published");
     const { courses } = await coursesForInterests(["E", "S", "C"], 50);
     expect(courses.map((c) => c.slug)).not.toContain(slug);
+  });
+
+  it("orders two equal matches by the admin's priority, whichever was created first", async () => {
+    const low = newSlug();
+    const high = newSlug();
+    const types = { riasecTypes: ["R", "A", "C"] };
+    await createCourse({ slug: high, ...details, ...types, priority: 40 });
+    await createCourse({ slug: low, ...details, ...types, priority: 2 });
+    for (const slug of [high, low]) {
+      await seedPublishedLesson(slug, 600);
+      await publishCourse({ slug });
+    }
+    const slugs = (await coursesForInterests(["R", "A", "C"], 50)).courses.map((c) => c.slug);
+    expect(slugs.indexOf(low)).toBeGreaterThanOrEqual(0);
+    expect(slugs.indexOf(low)).toBeLessThan(slugs.indexOf(high));
   });
 });

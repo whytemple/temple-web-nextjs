@@ -37,6 +37,7 @@ const details = {
   level: "Beginner",
   price: 500,
   instructorName: "Test Teacher",
+  riasecTypes: ["A"], // a course needs an interest tag to be published
 };
 
 async function cleanUp() {

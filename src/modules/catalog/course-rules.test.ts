@@ -83,7 +83,7 @@ describe("validateCourseDetails", () => {
     const res = validateCourseDetails({ ...good, title: "  Public   Speaking Basics ", riasecTypes: ["E", "S", "E"] });
     expect(res).toEqual({
       ok: true,
-      details: { ...good, riasecTypes: ["E", "S"] },
+      details: { ...good, riasecTypes: ["E", "S"], priority: 50 },
     });
   });
   it("reports every bad field at once", () => {
@@ -137,17 +137,31 @@ describe("validateCourseDetails", () => {
   });
 });
 
+describe("priority", () => {
+  it("defaults to 50 and accepts whole numbers from 1 to 50", () => {
+    expect(validateCourseDetails(good)).toMatchObject({ ok: true, details: { priority: 50 } });
+    for (const priority of [1, 25, 50]) {
+      expect(validateCourseDetails({ ...good, priority })).toMatchObject({ ok: true, details: { priority } });
+    }
+  });
+  it.each([0, 51, -1, 2.5, Number.NaN, "7", null])("refuses %s", (priority) => {
+    expect(validateCourseDetails({ ...good, priority })).toMatchObject({ ok: false, errors: { priority: "invalid" } });
+  });
+});
+
 describe("checkPublishable", () => {
   it.each([
-    [999, 1, "ok"],
-    [1, 5, "ok"],
-    [0, 1, "no_price"],
-    [-5, 1, "no_price"],
-    [9.5, 1, "no_price"],
-    [999, 0, "no_lessons"],
-    [0, 0, "no_price"], // price is named first: "Set a price first"
-  ])("price %s with %s published lessons is %s", (price, lessons, expected) => {
-    expect(checkPublishable(price, lessons)).toBe(expected);
+    [999, 1, 1, "ok"],
+    [1, 5, 3, "ok"],
+    [0, 1, 1, "no_price"],
+    [-5, 1, 1, "no_price"],
+    [9.5, 1, 1, "no_price"],
+    [999, 0, 1, "no_lessons"],
+    [0, 0, 0, "no_price"], // price is named first: "Set a price first"
+    [999, 0, 0, "no_lessons"], // then lessons
+    [999, 1, 0, "no_interest_tags"], // then the interest tags
+  ])("price %s with %s published lessons and %s interest tags is %s", (price, lessons, tags, expected) => {
+    expect(checkPublishable(price, lessons, tags)).toBe(expected);
   });
 });
 

@@ -164,7 +164,8 @@ export const courses = pgTable("courses", {
   riasecTypes: text("riasec_types")
     .array()
     .notNull()
-    .default(sql`'{}'::text[]`), // strongest first, max 3; empty = never suggested
+    .default(sql`'{}'::text[]`), // strongest first, max 3; a course needs at least one to be published
+  priority: integer("priority").notNull().default(50), // 1 to 50, lower shows first; only breaks ties between equal matches (docs/specs/course-suggestions.md)
   coverKey: text("cover_key"), // storage key of the optional cover image
   state: courseState("state").notNull().default("draft"),
   publishedAt: timestamp("published_at", { withTimezone: true }),

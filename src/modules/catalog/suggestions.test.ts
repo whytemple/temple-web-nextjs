@@ -1,10 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { COURSES } from "./courses";
+import { sampleSummaries } from "./course-summary";
 import { rankCourses, type RankableCourse } from "./suggestions";
 
-const candidates: RankableCourse[] = COURSES;
+const candidates: RankableCourse[] = sampleSummaries();
 const coursesForInterests = (types: Parameters<typeof rankCourses>[1], limit?: number) =>
   rankCourses(candidates, types, limit);
+
+const course = (
+  slug: string,
+  riasecTypes: RankableCourse["riasecTypes"],
+  priority = 50,
+  publishedAt = 0,
+): RankableCourse => ({ slug, title: slug, tagline: "t", riasecTypes, priority, publishedAt });
+const slugs = (r: { courses: { slug: string }[] }) => r.courses.map((c) => c.slug);
 
 describe("rankCourses", () => {
   it("puts the course that matches the learner's first interest on top", () => {
@@ -13,11 +21,39 @@ describe("rankCourses", () => {
     expect(courses[0]!.slug).toBe("data-analytics-foundations"); // types I, C: 3 + 2 points
   });
 
-  it("scores a higher-ranked interest above a lower-ranked one", () => {
-    const first = coursesForInterests(["A", "S", "E"]).courses[0]!.slug;
-    expect(first).toBe("ux-design-essentials"); // A, S: 3 + 2
-    const second = coursesForInterests(["S", "A", "E"]).courses[0]!.slug;
-    expect(second).toBe("ux-design-essentials"); // A, S: 2 + 3, same total, more popular than communication (S, E: 3 + 1)
+  it("scores by the learner's rank, not by the order the admin ticked the tags", () => {
+    const a = course("a", ["E", "S"], 9);
+    const b = course("b", ["S", "E"], 1);
+    // Both score 5 for an E, S learner whatever the tick order, so only priority decides.
+    expect(slugs(rankCourses([a, b], ["E", "S", "C"]))).toEqual(["b", "a"]);
+    expect(slugs(rankCourses([a, b], ["S", "E", "C"]))).toEqual(["b", "a"]);
+  });
+
+  it("more points beat a better priority (E, S, C learner: S, C, E = 6 beats E, S = 5)", () => {
+    const first = course("a-priority-1", ["E", "S"], 1);
+    const second = course("b-priority-50", ["S", "C", "E"], 50);
+    expect(slugs(rankCourses([first, second], ["E", "S", "C"]))).toEqual(["b-priority-50", "a-priority-1"]);
+  });
+
+  it("breaks an equal-points tie by the lower priority number", () => {
+    const low = course("z-low", ["I"], 5);
+    const high = course("a-high", ["I"], 20);
+    expect(slugs(rankCourses([high, low], ["I"]))).toEqual(["z-low", "a-high"]);
+  });
+
+  it("breaks a full tie by the newer course, then by slug", () => {
+    const old = course("a-old", ["I"], 10, 1000);
+    const fresh = course("z-new", ["I"], 10, 2000);
+    expect(slugs(rankCourses([old, fresh], ["I"]))).toEqual(["z-new", "a-old"]);
+    const x = course("x", ["I"], 10, 5);
+    const y = course("y", ["I"], 10, 5);
+    expect(slugs(rankCourses([y, x], ["I"]))).toEqual(["x", "y"]);
+  });
+
+  it("puts a real course before a sample course on a tie (samples sit after priority 50)", () => {
+    const real = course("real-course", ["I", "C"], 50, 1);
+    const sample = candidates.find((c) => c.slug === "data-analytics-foundations")!; // I, C too
+    expect(slugs(rankCourses([sample, real], ["I", "C"]))[0]).toBe("real-course");
   });
 
   it("returns at most `limit` courses, none with zero matching types", () => {
@@ -26,26 +62,29 @@ describe("rankCourses", () => {
     const matching = new Set(
       candidates.filter((c) => c.riasecTypes.some((t) => ["R", "I", "A"].includes(t))).map((c) => c.slug),
     );
-    for (const course of courses) expect(matching.has(course.slug)).toBe(true);
+    for (const c of courses) expect(matching.has(c.slug)).toBe(true);
   });
 
-  it("falls back to the most popular courses for a flat profile (no code), and says so", () => {
-    const { courses, fallback } = coursesForInterests([]);
-    expect(fallback).toBe(true);
-    const popular = [...candidates]
-      .sort((a, b) => b.learners - a.learners)
-      .slice(0, 3)
-      .map((c) => c.slug);
-    expect(courses.map((c) => c.slug)).toEqual(popular);
+  it("falls back to the first courses by priority for a flat profile (no code), and says so", () => {
+    const list = [course("c", ["I"], 30), course("a", ["R"], 10), course("b", ["A"], 20), course("d", ["S"], 5)];
+    const result = rankCourses(list, []);
+    expect(result.fallback).toBe(true);
+    expect(slugs(result)).toEqual(["d", "a", "b"]);
   });
 
-  it("hands out plain fields only (no icon component, price or learner count) so a client component can take them", () => {
-    const [course] = coursesForInterests(["I"]).courses;
-    expect(Object.keys(course!).sort()).toEqual(["slug", "tagline", "title"]);
-    expect(() => JSON.stringify(course)).not.toThrow();
+  it("falls back too when no course matches the learner's code", () => {
+    const result = rankCourses([course("a", ["R"], 2), course("b", ["A"], 1)], ["E", "C", "S"]);
+    expect(result.fallback).toBe(true);
+    expect(slugs(result)).toEqual(["b", "a"]);
+  });
+
+  it("hands out plain fields only (no icon component, price or priority) so a client component can take them", () => {
+    const [first] = coursesForInterests(["I"]).courses;
+    expect(Object.keys(first!).sort()).toEqual(["slug", "tagline", "title"]);
+    expect(() => JSON.stringify(first)).not.toThrow();
   });
 
   it("gives every sample course at least one interest type", () => {
-    for (const course of candidates) expect(course.riasecTypes.length).toBeGreaterThan(0);
+    for (const c of candidates) expect(c.riasecTypes.length).toBeGreaterThan(0);
   });
 });

@@ -98,6 +98,7 @@ const courseDetailsShape = {
   price: z.number(),
   instructorName: z.string().max(500),
   riasecTypes: z.array(z.string().max(5)).max(10).optional(),
+  priority: z.number().optional(),
 };
 const courseSlugText = z.string().max(100);
 export const createCourseInput = z.object({ slug: courseSlugText, ...courseDetailsShape });

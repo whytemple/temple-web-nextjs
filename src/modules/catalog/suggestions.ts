@@ -1,31 +1,37 @@
-// Pure course ranking for the report (E5-S3), split out so it can be unit-tested and imported without server config.
-// `course-suggestions.ts` feeds it the real courses. The result carries only plain fields (no icon component), so it can
-// be handed from a server page to a client component.
+// Pure course ranking for the report (E5-S3, docs/specs/course-suggestions.md), split out so it can be unit-tested and
+// imported without server config. `course-suggestions.ts` feeds it the real courses. The result carries only plain
+// fields (no icon component), so it can be handed from a server page to a client component.
 import type { RiasecType } from "./courses";
 
 export type { RiasecType } from "./courses";
 export type CourseSuggestion = { slug: string; title: string; tagline: string };
 
-/** What the ranking needs to know about a course. `learners` only breaks ties (a real course has none yet). */
+/** What the ranking needs to know about a course. */
 export type RankableCourse = {
   slug: string;
   title: string;
   tagline: string;
   riasecTypes: readonly RiasecType[];
-  learners: number;
+  /** The admin's priority, lower first. It only breaks ties between equal matches (and orders the fallback). */
+  priority: number;
+  /** When the course went live (epoch ms); newer first on a full tie. */
+  publishedAt: number;
 };
 
-/** Points for a course type that matches the learner's 1st, 2nd and 3rd interest. */
+/** Points for a course tag that matches the learner's 1st, 2nd and 3rd interest. */
 const RANK_POINTS = [3, 2, 1] as const;
 
 const slim = ({ slug, title, tagline }: RankableCourse): CourseSuggestion => ({ slug, title, tagline });
 
-const byPopularity = (a: RankableCourse, b: RankableCourse) => b.learners - a.learners || a.slug.localeCompare(b.slug);
+/** Lower priority first, then newer, then slug: a fixed order, so the list never shuffles between page loads. */
+const byPriority = (a: RankableCourse, b: RankableCourse) =>
+  a.priority - b.priority || b.publishedAt - a.publishedAt || a.slug.localeCompare(b.slug);
 
 /**
  * Courses that suit the learner's top interests, best match first. `types` is the Holland code in rank order. A course
- * scores points for each of its types found in the code (more for a higher rank); ties go to the more popular course.
- * With no code (a flat profile) or no match, it falls back to the most popular courses and says so.
+ * scores points for each of its tags found in the code, by the LEARNER's rank (3, 2, 1); the points add up. Ties go to
+ * the lower priority number, then the newer course. With no code (a flat profile) or no match, it falls back to the
+ * first courses by priority and says so.
  */
 export function rankCourses(
   candidates: readonly RankableCourse[],
@@ -40,9 +46,9 @@ export function rankCourses(
   const ranked = candidates
     .map((course) => ({ course, points: points(course) }))
     .filter((entry) => entry.points > 0)
-    .sort((a, b) => b.points - a.points || byPopularity(a.course, b.course))
+    .sort((a, b) => b.points - a.points || byPriority(a.course, b.course))
     .slice(0, limit);
   if (ranked.length === 0)
-    return { courses: [...candidates].sort(byPopularity).slice(0, limit).map(slim), fallback: true };
+    return { courses: [...candidates].sort(byPriority).slice(0, limit).map(slim), fallback: true };
   return { courses: ranked.map((entry) => slim(entry.course)), fallback: false };
 }

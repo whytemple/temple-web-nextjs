@@ -3,6 +3,9 @@
 import { COURSES, getCourse, lessonCount, type Course } from "./courses";
 import type { CourseSummary } from "./types";
 
+/** A sample course's suggestion priority: after every real course (1 to 50), in courses.ts order. */
+const SAMPLE_PRIORITY_BASE = 1000;
+
 export const sampleSummary = (c: Course): CourseSummary => ({
   slug: c.slug,
   kind: "sample",
@@ -16,6 +19,8 @@ export const sampleSummary = (c: Course): CourseSummary => ({
   price: c.price,
   instructorName: c.instructor.name,
   riasecTypes: c.riasecTypes,
+  priority: SAMPLE_PRIORITY_BASE + COURSES.indexOf(c),
+  publishedAt: 0,
   skills: c.skills,
   coverUrl: null,
 });

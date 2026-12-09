@@ -15,6 +15,7 @@ export type CatalogErrorCode =
   | "slug_taken" // a course with this slug already exists (real or sample)
   | "no_lessons" // a course can be published only with at least one published lesson
   | "no_price" // a live course needs a price of at least 1 rupee
+  | "no_interest_tags" // a course needs at least one interest tag to be published (else no report suggests it)
   | "last_published_lesson" // would leave a published course with no published lesson
   | "too_many_resources" // a lesson holds at most 10 resource files
   | "file_type_not_allowed" // not one of the allowed resource types, or the declared type does not match
@@ -143,6 +144,10 @@ export type CourseSummary = {
   price: number;
   instructorName: string;
   riasecTypes: RiasecType[];
+  /** Suggestion tie-break, 1 to 50 for a real course (lower first). A sample course sits after every real one (1000 +). */
+  priority: number;
+  /** When a real course went live, in epoch milliseconds (0 for a draft or a sample course). Final tie-break: newer first. */
+  publishedAt: number;
   /** For catalog search: a sample course's own skills, or a real course's computed skills (published lessons, max 12). */
   skills: string[];
   coverUrl: string | null; // a short-lived signed link (step 5); null until the cover feature exists or when there is none
