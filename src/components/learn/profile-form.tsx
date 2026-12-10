@@ -13,6 +13,7 @@ type Code = Extract<SaveProfileResult, { ok: false }>["code"];
 const MESSAGES: Record<Code, { field: "name" | "email" | "form"; message: string }> = {
   invalid_input: { field: "form", message: "Please check your details and try again." },
   name_invalid: { field: "name", message: "Please enter your name using letters only (up to 30)." },
+  name_abusive: { field: "name", message: "That name is not allowed. Please enter your real name." },
   name_blocked: { field: "name", message: "Please enter your name." },
   email_invalid: { field: "email", message: "Please enter a valid email address." },
   rate_limited: { field: "form", message: "Too many tries. Please wait a while and try again." },

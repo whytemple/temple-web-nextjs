@@ -16,7 +16,14 @@ export type SaveProfileResult =
   | { ok: true; name: string; email: string | null }
   | {
       ok: false;
-      code: "invalid_input" | "name_invalid" | "name_blocked" | "email_invalid" | "rate_limited" | "unknown";
+      code:
+        | "invalid_input"
+        | "name_invalid"
+        | "name_abusive"
+        | "name_blocked"
+        | "email_invalid"
+        | "rate_limited"
+        | "unknown";
       retryAfterSec?: number;
     };
 
@@ -36,7 +43,12 @@ export async function saveProfileAction(input: unknown): Promise<SaveProfileResu
 
       const name = validateName(parsed.data.name);
       // "blocked" = a self-harm phrase: nothing is saved and the screen shows the helpline (as in the chat).
-      if (!name.ok) return { ok: false, code: name.reason === "blocked" ? "name_blocked" : "name_invalid" };
+      // "abusive" = an abuse word: its own message, so the learner is not told to use "letters only" for a name that is.
+      if (!name.ok) {
+        const code =
+          name.reason === "blocked" ? "name_blocked" : name.reason === "abusive" ? "name_abusive" : "name_invalid";
+        return { ok: false, code };
+      }
 
       const typed = parsed.data.email.trim().toLowerCase();
       if (typed && (typed.length > MAX_EMAIL_LENGTH || !z.email().safeParse(typed).success)) {
