@@ -196,7 +196,6 @@ export default function HomePage() {
                   src={coachPhoto}
                   alt={sampleCoach.name}
                   sizes="92px"
-                  quality={90}
                   className="size-full object-cover"
                 />
               </div>

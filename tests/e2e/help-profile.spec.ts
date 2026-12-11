@@ -153,7 +153,7 @@ test.describe("help content (admin) and the public Help page", () => {
     // overflow-hidden panel once scrolled the panel's content and cut the avatar off.
     const section = page.locator("#coach");
     await expect(section).toBeInViewport({ timeout: 15_000 });
-    const avatar = section.locator("div.rounded-full", { hasText: "GS" });
+    const avatar = section.locator("div.rounded-full").filter({ has: page.getByRole("img", { name: "Gaurav Sharma" }) });
     await expect(avatar).toBeInViewport({ ratio: 1 });
   });
 
