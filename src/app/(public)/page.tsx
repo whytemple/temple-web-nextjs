@@ -192,12 +192,7 @@ export default function HomePage() {
                 className="absolute -bottom-22 -left-17 -z-10 size-60 rounded-full bg-[radial-gradient(circle,var(--color-brand-300)_0%,transparent_70%)] opacity-55"
               />
               <div className="relative size-23 overflow-hidden rounded-full bg-white shadow-lift ring-2 ring-white">
-                <Image
-                  src={coachPhoto}
-                  alt={sampleCoach.name}
-                  sizes="92px"
-                  className="size-full object-cover"
-                />
+                <Image src={coachPhoto} alt={sampleCoach.name} sizes="92px" className="size-full object-cover" />
               </div>
               <p className="mt-5.5 text-xs font-bold tracking-[1.3px] text-sun-400 uppercase">Your career coach</p>
               <h3
