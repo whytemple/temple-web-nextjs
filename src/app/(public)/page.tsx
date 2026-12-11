@@ -1,5 +1,7 @@
 import { Suspense } from "react";
+import Image from "next/image";
 import { ArrowRight, ClipboardList, Compass, MessageCircle, Route } from "lucide-react";
+import coachPhoto from "@/assets/coach-gaurav.jpg";
 import { CoachCallbackPlaceholder } from "@/components/home/coach-callback";
 import { HomeFaq } from "@/components/help/home-faq";
 import { CoachCallbackSession } from "@/components/home/coach-callback-session";
@@ -189,10 +191,14 @@ export default function HomePage() {
                 aria-hidden
                 className="absolute -bottom-22 -left-17 -z-10 size-60 rounded-full bg-[radial-gradient(circle,var(--color-brand-300)_0%,transparent_70%)] opacity-55"
               />
-              <div aria-hidden className="relative grid size-23 place-items-center rounded-full bg-white shadow-lift">
-                <b className="font-display text-[32px] font-medium tracking-wide text-brand-600">
-                  {sampleCoach.initials}
-                </b>
+              <div className="relative size-23 overflow-hidden rounded-full bg-white shadow-lift ring-2 ring-white">
+                <Image
+                  src={coachPhoto}
+                  alt={sampleCoach.name}
+                  sizes="92px"
+                  quality={90}
+                  className="size-full object-cover"
+                />
               </div>
               <p className="mt-5.5 text-xs font-bold tracking-[1.3px] text-sun-400 uppercase">Your career coach</p>
               <h3
