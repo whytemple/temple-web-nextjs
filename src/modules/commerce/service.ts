@@ -17,6 +17,7 @@ import { logger } from "@/lib/logger";
 import {
   getBuyerContact,
   getUserNames,
+  isAdminUser,
   learnerPhoneKey,
   phoneKeys,
   type BuyerContact,
@@ -803,9 +804,13 @@ export async function ownedCourseSlugs(userId: string): Promise<string[]> {
   return repo.activeCourseSlugs(userId);
 }
 
-/** May this user open this paid course? For the video feature. */
+/**
+ * May this user open this paid course? For the video feature. An admin may open every course (including ones made after
+ * they became admin), so no entitlement row is needed for them. Checkout still looks at real entitlements only.
+ */
 export async function hasAccess(userId: string, courseSlug: string): Promise<boolean> {
-  return repo.hasActiveEntitlement(userId, courseSlug);
+  if (await repo.hasActiveEntitlement(userId, courseSlug)) return true;
+  return isAdminUser(userId);
 }
 
 export type AccessRow = { courseSlug: string; source: "manual" | "purchase"; grantedAt: string };

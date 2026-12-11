@@ -24,6 +24,14 @@ describe("entitlements", () => {
     expect(await hasAccess(userId, "web-dev")).toBe(false);
   });
 
+  it("an admin has access to any course without an entitlement row; a learner still does not", async () => {
+    await db.execute(sql`update auth_user set role = 'admin' where id = ${userId}`);
+    expect(await hasAccess(userId, "any-new-course")).toBe(true);
+    expect(await rows()).toHaveLength(0);
+    await db.execute(sql`update auth_user set role = 'learner' where id = ${userId}`);
+    expect(await hasAccess(userId, "any-new-course")).toBe(false);
+  });
+
   it("grant gives access, and granting twice keeps one active row", async () => {
     expect(await grantAccess({ userId, courseSlug: "web-dev", grantedBy: admin })).toEqual({ ok: true });
     expect(await grantAccess({ userId, courseSlug: "web-dev", grantedBy: admin })).toEqual({ ok: true });

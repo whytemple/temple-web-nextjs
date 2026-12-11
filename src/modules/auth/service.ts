@@ -20,6 +20,7 @@ import {
   findPhoneByUserId,
   findUserIdByWatermarkId,
   findWatermarkId,
+  getUserRole,
   listUsers,
   setBuyerContact,
   setUserName,
@@ -236,6 +237,11 @@ export async function getWatermarkId(userId: string): Promise<string> {
     throw new Error("getWatermarkId: user not found");
   }
   throw new Error("getWatermarkId: could not find a free code");
+}
+
+/** True when this user has the admin role (read fresh from the database, not from a session). */
+export async function isAdminUser(userId: string): Promise<boolean> {
+  return (await getUserRole(userId)) === "admin";
 }
 
 /** For the team to trace a leaked video back to an account (script or admin search). Never shown to learners. */
