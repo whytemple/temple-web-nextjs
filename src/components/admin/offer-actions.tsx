@@ -37,7 +37,7 @@ export const failed = (result: Extract<CommerceResult, { ok: false }>) =>
 export const field =
   "min-h-11 w-full min-w-0 rounded-xl border-[1.5px] border-line bg-paper px-3.5 text-[15px] text-ink outline-none focus:border-brand-600 focus:shadow-focus";
 export const darkButton =
-  "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-ink px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-950 disabled:opacity-45";
+  "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-brand-700 px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-800 disabled:opacity-45";
 export const lightButton =
   "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-ink ring-1 ring-slate-200 transition-colors hover:bg-slate-50 disabled:opacity-45";
 

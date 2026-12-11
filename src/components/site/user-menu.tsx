@@ -47,7 +47,7 @@ export function UserMenu({ session }: { session: SessionView }) {
         aria-expanded={open}
         aria-haspopup="menu"
         aria-label="Account menu"
-        className="grid size-11 place-items-center rounded-full bg-brand-100 text-brand-700 hover:bg-brand-200"
+        className="grid size-11 place-items-center rounded-full bg-brand-800 text-sun-500 hover:bg-brand-900"
       >
         <UserRound className="size-5" aria-hidden />
       </button>

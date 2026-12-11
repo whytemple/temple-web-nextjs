@@ -48,7 +48,7 @@ function Stat({ label, value, testId }: { label: string; value: string; testId?:
 }
 
 const slipsButton =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-ink px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-950";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-brand-700 px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-800";
 
 export function OfferDetailsView({ view, filters }: { view: OfferDetailsView; filters: CodeListFilters }) {
   const { offer, stats } = view;
@@ -180,7 +180,9 @@ export function OfferDetailsView({ view, filters }: { view: OfferDetailsView; fi
                 aria-current={filters.state === f.value ? "page" : undefined}
                 className={cn(
                   "inline-flex h-11 items-center rounded-full px-4 text-sm font-semibold transition-colors",
-                  filters.state === f.value ? "bg-ink text-white" : "bg-white text-slate-700 ring-1 ring-slate-200",
+                  filters.state === f.value
+                    ? "bg-brand-700 text-white"
+                    : "bg-white text-slate-700 ring-1 ring-slate-200",
                 )}
               >
                 {f.label}

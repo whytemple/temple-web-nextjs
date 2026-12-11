@@ -24,7 +24,7 @@ export function QuizRail({ progress }: { progress: Progress }) {
           />
         </div>
       </div>
-      <div className="rounded-[20px] bg-brand-900 px-5.5 py-4.5 text-white">
+      <div className="rounded-[20px] bg-brand-700 px-5.5 py-4.5 text-white">
         <p className="text-xs font-bold tracking-[1.2px] text-sun-400 uppercase">{sampleLaunchOffer.label}</p>
         <p className="mt-1.5 text-[17px] leading-snug font-bold">
           Full report <span className="font-semibold text-brand-200 line-through">{sampleLaunchOffer.before}</span>{" "}

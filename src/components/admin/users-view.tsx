@@ -86,7 +86,7 @@ export function UsersView({
                 className="min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-slate-500"
               />
             </div>
-            <button type="submit" className={cn(control, "bg-ink text-white hover:bg-slate-800")}>
+            <button type="submit" className={cn(control, "bg-brand-700 text-white hover:bg-brand-800")}>
               Search
             </button>
           </form>

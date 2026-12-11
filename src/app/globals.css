@@ -4,6 +4,8 @@
   /* V5 design (D91) in the TEMPLE logo colours (D94): brand-* is the logo navy (#103c6d = brand-700), sun-* the logo gold (#d5aa65 = sun-500). Token NAMES are unchanged so every screen moves at once. */
   --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+  /* The TEMPLE wordmark in the navbar: Trajan Pro where installed, else Cinzel (free, Trajan-style). */
+  --font-trajan: "Trajan Pro", "Trajan Pro 3", var(--font-cinzel), "Times New Roman", serif;
 
   --color-paper: #fbf8f5;
   --color-ink: #111d2e;

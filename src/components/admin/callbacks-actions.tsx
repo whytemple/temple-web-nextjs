@@ -107,7 +107,7 @@ export function DownloadCsvButton({ status }: { status: "all" | Status }) {
         onClick={() => void download()}
         disabled={pending}
         data-testid="callbacks-download"
-        className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-sm font-semibold text-white transition-colors hover:bg-slate-800 disabled:opacity-45"
+        className="inline-flex h-11 items-center gap-2 rounded-full bg-brand-700 px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-800 disabled:opacity-45"
       >
         <Download className="size-4" aria-hidden />
         {pending ? "Preparing…" : "Download CSV"}

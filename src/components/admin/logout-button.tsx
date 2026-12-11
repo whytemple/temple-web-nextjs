@@ -11,7 +11,7 @@ export function LogoutButton() {
       onClick={run}
       disabled={pending}
       aria-label="Log out"
-      className="grid size-11 shrink-0 place-items-center rounded-full text-slate-600 transition-colors hover:bg-slate-900/5 hover:text-ink disabled:opacity-50"
+      className="grid size-11 shrink-0 place-items-center rounded-full text-sun-500 transition-colors hover:bg-brand-900 hover:text-sun-300 disabled:opacity-50"
     >
       <LogOut className="size-[18px]" aria-hidden />
     </button>

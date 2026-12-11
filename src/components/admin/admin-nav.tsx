@@ -23,7 +23,7 @@ export function AdminNav({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   return (
     <nav aria-label="Admin" className="flex flex-col gap-1">
-      <p className="mb-1.5 px-3 text-[11px] font-bold tracking-[0.16em] text-slate-500 uppercase">Manage</p>
+      <p className="mb-1.5 px-3 text-[11px] font-bold tracking-[0.16em] text-brand-300 uppercase">Manage</p>
       {ITEMS.map(({ label, href, icon: Icon }) =>
         href ? (
           <Link
@@ -35,18 +35,18 @@ export function AdminNav({ onNavigate }: { onNavigate?: () => void }) {
               row,
               "transition-colors",
               pathname === href || pathname.startsWith(`${href}/`)
-                ? "bg-brand-50 text-brand-700"
-                : "text-slate-700 hover:bg-slate-900/[0.04] hover:text-ink",
+                ? "bg-brand-800 text-sun-300"
+                : "text-sun-500 hover:bg-brand-800 hover:text-sun-300",
             )}
           >
             <Icon className="size-[18px]" aria-hidden />
             {label}
           </Link>
         ) : (
-          <span key={label} aria-disabled="true" className={cn(row, "text-slate-500")}>
+          <span key={label} aria-disabled="true" className={cn(row, "text-brand-300")}>
             <Icon className="size-[18px]" aria-hidden />
             <span className="flex-1">{label}</span>
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold tracking-wide text-slate-600 uppercase">
+            <span className="rounded-full bg-brand-800 px-2 py-0.5 text-[10px] font-bold tracking-wide text-brand-200 uppercase">
               Soon
             </span>
           </span>

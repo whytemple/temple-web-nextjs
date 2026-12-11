@@ -292,7 +292,7 @@ export function OfferBarForm({ bar, coupons }: { bar: OfferBarSettings | null; c
           type="submit"
           disabled={pending}
           data-testid="offer-bar-save"
-          className="inline-flex min-h-11 items-center justify-center rounded-full bg-ink px-6 text-sm font-semibold text-white transition-colors hover:bg-brand-950 disabled:opacity-45"
+          className="inline-flex min-h-11 items-center justify-center rounded-full bg-brand-700 px-6 text-sm font-semibold text-white transition-colors hover:bg-brand-800 disabled:opacity-45"
         >
           {pending ? "Saving…" : "Save"}
         </button>

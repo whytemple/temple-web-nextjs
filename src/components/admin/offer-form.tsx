@@ -381,7 +381,7 @@ export function OfferForm({ products }: { products: ProductOption[] }) {
           <button
             type="submit"
             disabled={pending}
-            className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-ink px-6 text-sm font-semibold text-white transition-colors hover:bg-brand-950 disabled:opacity-45 sm:w-auto"
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-brand-700 px-6 text-sm font-semibold text-white transition-colors hover:bg-brand-800 disabled:opacity-45 sm:w-auto"
           >
             {pending ? "Creating the codes…" : "Create offer and codes"}
           </button>

@@ -161,7 +161,7 @@ export function CreateCouponForm({ products }: { products: ProductOption[] }) {
         <button
           type="submit"
           disabled={pending}
-          className="inline-flex min-h-11 items-center justify-center rounded-full bg-ink px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-950 disabled:opacity-45"
+          className="inline-flex min-h-11 items-center justify-center rounded-full bg-brand-700 px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-800 disabled:opacity-45"
         >
           {pending ? "Saving…" : "Create coupon"}
         </button>
@@ -231,7 +231,7 @@ export function CouponActiveToggle({
             type="button"
             disabled={pending}
             onClick={() => void toggle()}
-            className="inline-flex min-h-11 items-center rounded-full bg-ink px-4 text-xs font-bold text-white transition-colors hover:bg-brand-950 disabled:opacity-45"
+            className="inline-flex min-h-11 items-center rounded-full bg-brand-700 px-4 text-xs font-bold text-white transition-colors hover:bg-brand-800 disabled:opacity-45"
           >
             Switch off
           </button>

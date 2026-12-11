@@ -40,7 +40,7 @@ export async function HomeFaq() {
               </li>
             ))}
           </ul>
-          <div className="relative isolate flex flex-col gap-4.5 overflow-hidden rounded-3xl bg-brand-950 p-6 text-white">
+          <div className="relative isolate flex flex-col gap-4.5 overflow-hidden rounded-3xl bg-brand-700 p-6 text-white">
             <span
               aria-hidden
               className="absolute -top-20 -right-20 -z-10 size-60 rounded-full bg-[radial-gradient(circle,var(--color-brand-400)_0%,transparent_70%)] opacity-45"
@@ -51,7 +51,7 @@ export async function HomeFaq() {
                 className="relative grid size-[46px] flex-none place-items-center rounded-full bg-white ring-4 ring-brand-300/35"
               >
                 <LogoMark className="size-6" />
-                <i className="absolute right-0 bottom-px size-[11px] rounded-full border-2 border-brand-950 bg-success" />
+                <i className="absolute right-0 bottom-px size-[11px] rounded-full border-2 border-brand-700 bg-success" />
               </span>
               <span>
                 <b className="block text-[17px]">Still curious?</b>

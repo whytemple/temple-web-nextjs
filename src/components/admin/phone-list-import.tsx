@@ -325,7 +325,7 @@ export function PhoneListImport({ offerId, codePrefix }: { offerId: string; code
                 const file = e.target.files?.[0];
                 if (file) void readFile(file);
               }}
-              className="block w-full min-w-0 text-sm text-slate-700 file:mr-3 file:min-h-11 file:rounded-full file:border-0 file:bg-ink file:px-5 file:text-sm file:font-semibold file:text-white"
+              className="block w-full min-w-0 text-sm text-slate-700 file:mr-3 file:min-h-11 file:rounded-full file:border-0 file:bg-brand-700 file:px-5 file:text-sm file:font-semibold file:text-white"
             />
             <span className="text-[13px] text-slate-600">
               .xlsx or .csv, up to 2 MB and 2,000 numbers. For .xls or Google Sheets, save as .xlsx first.

@@ -2,21 +2,21 @@ import Link from "next/link";
 import { ArrowLeft, Menu } from "lucide-react";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { LogoutButton } from "@/components/admin/logout-button";
-import { Logo } from "@/components/ui/misc";
+import { Wordmark } from "@/components/ui/misc";
 import type { SessionView } from "@/modules/auth/types";
 
 function Account({ session }: { session: SessionView }) {
   return (
-    <div className="flex items-center gap-3 rounded-2xl bg-paper p-3 ring-1 ring-slate-200">
+    <div className="flex items-center gap-3 rounded-2xl bg-brand-800 p-3 ring-1 ring-brand-600">
       <span
-        className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-100 font-bold text-brand-700"
+        className="grid size-9 shrink-0 place-items-center rounded-full bg-sun-500 font-bold text-brand-900"
         aria-hidden
       >
         {(session.name || "A").charAt(0).toUpperCase()}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[13px] font-semibold text-ink">{session.name || session.phoneMasked}</p>
-        <p className="text-xs text-slate-600">Administrator</p>
+        <p className="truncate text-[13px] font-semibold text-sun-300">{session.name || session.phoneMasked}</p>
+        <p className="text-xs text-brand-200">Administrator</p>
       </div>
       <LogoutButton />
     </div>
@@ -27,7 +27,7 @@ function BackLink() {
   return (
     <Link
       href="/"
-      className="flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-medium text-slate-600 hover:bg-slate-900/[0.04] hover:text-ink"
+      className="flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold text-sun-500 hover:bg-brand-800 hover:text-sun-300"
     >
       <ArrowLeft className="size-4" aria-hidden /> Back to the learner site
     </Link>
@@ -39,10 +39,10 @@ function BackLink() {
 export function AdminShell({ session, children }: { session: SessionView; children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen flex-1 flex-col bg-paper text-ink lg:flex-row print:bg-white">
-      <aside className="hidden w-64 shrink-0 flex-col gap-7 border-r border-slate-200 bg-white p-4 lg:sticky lg:top-0 lg:flex lg:h-screen print:hidden!">
+      <aside className="hidden w-64 shrink-0 flex-col gap-7 border-r border-sun-500/30 bg-brand-700 p-4 lg:sticky lg:top-0 lg:flex lg:h-screen print:hidden!">
         <div className="flex items-center justify-between px-2">
-          <Logo preload className="h-7" />
-          <span className="rounded-full bg-brand-50 px-2.5 py-1 text-[11px] font-bold text-brand-700">Admin</span>
+          <Wordmark className="text-xl" />
+          <span className="rounded-full bg-sun-500 px-2.5 py-1 text-[11px] font-bold text-brand-900">Admin</span>
         </div>
         <AdminNav />
         <div className="mt-auto flex flex-col gap-3">
@@ -51,19 +51,19 @@ export function AdminShell({ session, children }: { session: SessionView; childr
         </div>
       </aside>
 
-      <header className="border-b border-slate-200 bg-white lg:hidden print:hidden">
+      <header className="border-b border-sun-500/30 bg-brand-700 lg:hidden print:hidden">
         <details className="group">
           <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between px-4 [&::-webkit-details-marker]:hidden">
             <span className="flex items-center gap-3">
-              <Logo preload className="h-7" />
-              <span className="rounded-full bg-brand-50 px-2.5 py-1 text-[11px] font-bold text-brand-700">Admin</span>
+              <Wordmark className="text-xl" />
+              <span className="rounded-full bg-sun-500 px-2.5 py-1 text-[11px] font-bold text-brand-900">Admin</span>
             </span>
-            <span className="grid size-11 place-items-center rounded-full text-ink group-open:bg-slate-900/5">
+            <span className="grid size-11 place-items-center rounded-full text-sun-500 group-open:bg-brand-800">
               <Menu className="size-5" aria-hidden />
               <span className="sr-only">Menu</span>
             </span>
           </summary>
-          <div className="flex flex-col gap-4 border-t border-slate-200 p-4">
+          <div className="flex flex-col gap-4 border-t border-brand-800 p-4">
             <AdminNav />
             <BackLink />
             <Account session={session} />

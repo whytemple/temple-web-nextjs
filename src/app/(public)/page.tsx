@@ -247,20 +247,21 @@ export default function HomePage() {
       </Suspense>
 
       {/* ---------------- Closing CTA ---------------- */}
-      <section className="bg-brand-950 py-18 text-white">
+      {/* Navy like the navbar and footer, with gold accents, so the page ends in the same two colours it starts in. */}
+      <section className="bg-linear-to-b from-brand-900 to-brand-700 py-18 text-white">
         <div className="mx-auto max-w-[820px] px-[clamp(18px,4vw,48px)] text-center">
-          <p className="mb-5.5 inline-block rounded-full bg-brand-500 px-3 py-1.5 text-[13px] font-bold tracking-[0.06em]">
+          <p className="mb-5.5 inline-block rounded-full border border-sun-500/60 bg-sun-500/10 px-3 py-1.5 text-[13px] font-bold tracking-[0.06em] text-sun-300">
             FREE DURING LAUNCH · <span className="line-through decoration-2">{sampleLaunchOffer.before}</span> LATER
           </p>
           <h2 className="font-display text-[clamp(32px,4.2vw,52px)] leading-[1.1] font-normal tracking-[-1px]">
-            Twelve minutes from now, you&apos;ll know yourself a little better.
+            Twelve minutes from now, you&apos;ll know <span className="text-sun-500">yourself a little better.</span>
           </h2>
           <div className="mt-8">
-            <ButtonLink href="/discover" className="min-h-[58px] bg-brand-500 px-8 text-[17px] hover:bg-brand-600">
+            <ButtonLink href="/discover" variant="sun" className="min-h-[58px] px-8 text-[17px]">
               Start free discovery
             </ButtonLink>
           </div>
-          <p className="mt-4.5 text-sm text-white/75">No sign-up to start · Private</p>
+          <p className="mt-4.5 text-sm text-brand-200">No sign-up to start · Private</p>
         </div>
       </section>
     </>

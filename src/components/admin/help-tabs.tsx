@@ -18,7 +18,7 @@ export function HelpTabs({ current }: { current: (typeof TABS)[number]["key"] })
           className={cn(
             "inline-flex h-11 items-center rounded-full px-5 text-sm font-semibold transition-colors",
             tab.key === current
-              ? "bg-ink text-white"
+              ? "bg-brand-700 text-white"
               : "bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50 hover:text-ink",
           )}
         >

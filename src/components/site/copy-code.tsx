@@ -32,11 +32,11 @@ export function CopyCode({ code, note }: { code: string; note?: string }) {
         type="button"
         onClick={copy}
         aria-label={`Copy code ${code}`}
-        className="inline-flex min-h-11 items-center rounded-lg border-[1.5px] border-dashed border-brand-300 bg-white px-3 font-bold tracking-[0.08em] text-ink transition-colors hover:bg-brand-50 @min-[40rem]:min-h-8"
+        className="inline-flex min-h-11 items-center rounded-lg border-[1.5px] border-dashed border-sun-400 bg-brand-900 px-3 font-bold tracking-[0.08em] text-sun-300 transition-colors hover:bg-brand-800 @min-[40rem]:min-h-8"
       >
         {code}
       </button>
-      <span className="text-white/75">
+      <span className="text-brand-900/80">
         <span aria-live="polite">{label}</span>
         {note && ` · ${note}`}
       </span>

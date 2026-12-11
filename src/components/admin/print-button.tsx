@@ -9,7 +9,7 @@ export function PrintButton() {
       type="button"
       onClick={() => window.print()}
       data-testid="slips-print"
-      className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-ink px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-950"
+      className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-brand-700 px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-800"
     >
       <Printer className="size-4" aria-hidden /> Print or save as PDF
     </button>

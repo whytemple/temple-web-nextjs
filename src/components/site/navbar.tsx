@@ -8,7 +8,7 @@ import * as m from "motion/react-m";
 import { Menu, X } from "lucide-react";
 import { UserMenu, useLogout } from "@/components/site/user-menu";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { Logo } from "@/components/ui/misc";
+import { Wordmark } from "@/components/ui/misc";
 import { brand } from "@/config/brand";
 import { cn } from "@/lib/format";
 import type { SessionView } from "@/modules/auth/types";
@@ -44,10 +44,10 @@ function NavLinks({
             onClick={onNavigate}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "inline-flex min-h-11 items-center gap-1.5 font-semibold transition-colors hover:text-brand-600",
+              "inline-flex min-h-11 items-center gap-1.5 font-semibold transition-colors hover:text-sun-300",
               vertical ? "rounded-[14px] px-4 text-base" : "text-[15px]",
-              active ? "text-brand-600" : "text-ink",
-              vertical && active && "bg-brand-50",
+              active ? "text-sun-300 underline decoration-sun-500 decoration-2 underline-offset-8" : "text-sun-500",
+              vertical && active && "bg-brand-800 underline-offset-4",
             )}
           >
             {link.label}
@@ -111,7 +111,7 @@ export function Navbar({ session }: { session: SessionView | null }) {
           />
         )}
       </AnimatePresence>
-      <header ref={header} className="sticky top-0 z-50 border-b border-line bg-white">
+      <header ref={header} className="sticky top-0 z-50 border-b border-sun-500/30 bg-brand-700 shadow-lift">
         <nav
           className="mx-auto flex max-w-7xl items-center gap-3 px-4.5 py-2.5 sm:px-6 md:gap-7 lg:px-8"
           aria-label="Main"
@@ -121,7 +121,7 @@ export function Navbar({ session }: { session: SessionView | null }) {
             aria-label={`${brand.name} home`}
             className="mr-auto inline-flex min-h-11 shrink-0 items-center"
           >
-            <Logo preload className="h-8 sm:h-9" />
+            <Wordmark className="text-2xl sm:text-[28px]" />
           </Link>
 
           <div className="hidden items-center gap-5.5 md:flex">
@@ -137,7 +137,7 @@ export function Navbar({ session }: { session: SessionView | null }) {
           ) : (
             <Link
               href="/login"
-              className="hidden min-h-11 items-center text-[15px] font-semibold text-ink transition-colors hover:text-brand-600 md:inline-flex"
+              className="hidden min-h-11 items-center text-[15px] font-semibold text-sun-500 transition-colors hover:text-sun-300 md:inline-flex"
             >
               Log in
             </Link>
@@ -146,7 +146,7 @@ export function Navbar({ session }: { session: SessionView | null }) {
           <button
             ref={menuButton}
             type="button"
-            className="-mr-1.5 grid size-11 place-items-center rounded-full text-ink hover:bg-mist md:hidden"
+            className="-mr-1.5 grid size-11 place-items-center rounded-full text-sun-500 hover:bg-brand-800 md:hidden"
             onClick={() => {
               // The offer bar above the header can push the menu down; measure where the header ends so the menu's
               // height cap leaves its bottom (Log out) on screen.
@@ -168,7 +168,7 @@ export function Navbar({ session }: { session: SessionView | null }) {
               animate={{ height: "auto", opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
               id="mobile-menu"
-              className="overflow-hidden border-t border-line bg-white md:hidden"
+              className="overflow-hidden border-t border-brand-800 bg-brand-700 md:hidden"
             >
               {/* scrolls inside itself on short phones, since the page behind is locked */}
               <div
@@ -179,9 +179,10 @@ export function Navbar({ session }: { session: SessionView | null }) {
                   <ActiveNavLinks vertical onNavigate={() => setOpen(false)} />
                 </Suspense>
                 {session ? (
-                  <div className="mt-3 rounded-[20px] border border-line bg-paper p-3">
-                    <p className="text-sm text-muted">
-                      Logged in as <span className="font-semibold text-ink">{session.name || session.phoneMasked}</span>
+                  <div className="mt-3 rounded-[20px] border border-brand-600 bg-brand-800 p-3">
+                    <p className="text-sm text-brand-200">
+                      Logged in as{" "}
+                      <span className="font-semibold text-sun-500">{session.name || session.phoneMasked}</span>
                       {session.role === "admin" && " (admin)"}
                     </p>
                     {session.role === "admin" && (

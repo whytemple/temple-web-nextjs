@@ -69,6 +69,18 @@ export function Logo({ className, preload = false }: { className?: string; prelo
   );
 }
 
+/**
+ * The product name as text in Trajan Pro (Cinzel when it is not installed, see --font-trajan), in the logo gold. Used on
+ * the navy navbar and footer. Size it with `className` (`text-*`); the name comes from the brand config.
+ */
+export function Wordmark({ className }: { className?: string }) {
+  return (
+    <span className={cn("font-trajan font-bold tracking-[0.14em] text-sun-500", className ?? "text-2xl")}>
+      {brand.name}
+    </span>
+  );
+}
+
 export function ProgressBar({
   value,
   className,

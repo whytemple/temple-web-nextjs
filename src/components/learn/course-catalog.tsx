@@ -63,15 +63,15 @@ export function CourseCatalog({
         <div className="mx-auto max-w-7xl px-4.5 pt-9 pb-16 sm:px-6">
           {/* Personal "Recommended for you" courses come from the saved report once the catalog module exists
               (row 9). Until then everyone sees the way into the chat. */}
-          <div className="mb-12 flex flex-col items-start gap-5 rounded-[22px] bg-ink p-6 text-white sm:flex-row sm:items-center sm:p-8">
+          <div className="mb-12 flex flex-col items-start gap-5 rounded-[22px] bg-brand-700 p-6 text-white sm:flex-row sm:items-center sm:p-8">
             <GuideAvatar size="lg" />
             <div className="flex-1">
               <h2 className="font-display text-xl font-normal">Not sure where to start?</h2>
-              <p className="mt-1 text-sm text-white/70">
+              <p className="mt-1 text-sm text-brand-200">
                 Take the free career discovery and get a learning path built around your strengths.
               </p>
             </div>
-            <ButtonLink href="/discover" variant="light">
+            <ButtonLink href="/discover" variant="sun">
               Discover my path <ArrowRight className="size-4" aria-hidden />
             </ButtonLink>
           </div>

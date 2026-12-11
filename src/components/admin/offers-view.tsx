@@ -63,7 +63,7 @@ export function OffersView({ view, filters }: { view: OffersListView; filters: O
         </div>
         <Link
           href="/admin/coupons/offers/new"
-          className="inline-flex min-h-11 items-center gap-2 rounded-full bg-ink px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-950"
+          className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-700 px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-800"
         >
           <Plus className="size-4" aria-hidden /> New institution offer
         </Link>
