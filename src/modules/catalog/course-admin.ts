@@ -1,7 +1,7 @@
 // Real courses: create, edit, publish, and the read layer that answers for BOTH kinds of course (docs/specs/add-course.md,
 // D98). Sample courses stay in courses.ts; real ones are rows in `courses`. Admin functions assume the caller already ran
 // requireAdmin(). Readers get a plain `CourseSummary`, never an icon component or a storage key.
-import { COURSES } from "./courses";
+import { COURSES, SHOW_SAMPLE_COURSES } from "./courses";
 import { sampleSummaries, sampleSummaryFor } from "./course-summary";
 import { isValidSlug, roundHours, validateCourseDetails, type CourseLevel } from "./course-rules";
 import { coverViewUrl } from "./course-cover";
@@ -38,7 +38,8 @@ const fromRow = (
 });
 
 /**
- * Every course the catalog may show: published real courses (newest first), then the sample courses. Admins pass
+ * Every course the catalog may show: published real courses (newest first), then the sample courses when
+ * `SHOW_SAMPLE_COURSES` is on (courses.ts; off now). Admins pass
  * `includeDrafts` to see drafts too (they come after the published real ones).
  */
 export async function listCourses(opts: { includeDrafts?: boolean } = {}): Promise<CourseSummary[]> {
@@ -54,7 +55,7 @@ export async function listCourses(opts: { includeDrafts?: boolean } = {}): Promi
     ...rows.map((r, i) =>
       fromRow(r, seconds.get(r.slug) ?? 0, counts.get(r.slug) ?? 0, skills.get(r.slug) ?? [], covers[i] ?? null),
     ),
-    ...sampleSummaries(),
+    ...(SHOW_SAMPLE_COURSES ? sampleSummaries() : []),
   ];
 }
 

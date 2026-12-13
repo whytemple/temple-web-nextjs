@@ -5,7 +5,7 @@ Phase 1 of TEMPLE: a mobile-first career-discovery + learning site (Mira chat �
 @AGENTS.md
 
 ## Read before feature work
-- `docs/decisions.md` — every decision, one numbered list (D1–D110). Higher number wins on conflict.
+- `docs/decisions.md` — every decision, one numbered list (D1–D112). Higher number wins on conflict.
 - `docs/architecture/modules.md` — 5 modules, folder layout, boundary rules.
 - `docs/architecture/integrations.md` — wrapper rules, third-party services, AWS resources, npm dependencies. Update part 2 when you add a vendor, AWS resource or key package.
 - `docs/design/design-system.md` — tokens, patterns, mobile rules.

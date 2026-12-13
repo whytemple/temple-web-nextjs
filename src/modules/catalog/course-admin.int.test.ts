@@ -11,7 +11,7 @@ vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("@/modules/auth/auth", () => ({ auth: {} }));
 
 import { db } from "@/lib/db";
-import { COURSES } from "./courses";
+import { COURSES, SHOW_SAMPLE_COURSES } from "./courses";
 import { courses, lessons, videos } from "./schema";
 import {
   courseExists,
@@ -367,7 +367,7 @@ describe("a live course keeps a price and a live lesson", () => {
 });
 
 describe("the read layer", () => {
-  it("lists published real courses before the samples and hides drafts unless asked", async () => {
+  it("lists published real courses, no samples while they are hidden, and hides drafts unless asked", async () => {
     const draft = newSlug();
     const live = newSlug();
     await createCourse({ slug: draft, ...details });
@@ -379,9 +379,14 @@ describe("the read layer", () => {
     const slugs = publicList.map((c) => c.slug);
     expect(slugs).toContain(live);
     expect(slugs).not.toContain(draft);
+    // Samples are hidden (SHOW_SAMPLE_COURSES = false in courses.ts); turned on, real courses come first.
     const firstSample = publicList.findIndex((c) => c.kind === "sample");
-    expect(publicList.slice(0, firstSample).every((c) => c.kind === "real")).toBe(true); // real first
-    expect(publicList.slice(firstSample).every((c) => c.kind === "sample")).toBe(true);
+    if (SHOW_SAMPLE_COURSES) {
+      expect(publicList.slice(0, firstSample).every((c) => c.kind === "real")).toBe(true);
+      expect(publicList.slice(firstSample).every((c) => c.kind === "sample")).toBe(true);
+    } else {
+      expect(firstSample).toBe(-1);
+    }
 
     const adminList = await listCourses({ includeDrafts: true });
     expect(adminList.map((c) => c.slug)).toContain(draft);

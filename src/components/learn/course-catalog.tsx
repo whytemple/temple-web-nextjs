@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { ArrowRight, Lock, Search, Target, Users } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { GuideAvatar } from "@/components/ui/misc";
-import { BUNDLES, CATEGORIES, type CourseCategory } from "@/modules/catalog/courses";
+import { BUNDLES, CATEGORIES, SHOW_SAMPLE_COURSES, type CourseCategory } from "@/modules/catalog/courses";
 import type { CourseSummary } from "@/modules/catalog/types";
 import { cn } from "@/lib/format";
 import { BundleCard } from "./bundle-card";
@@ -145,7 +145,7 @@ export function CourseCatalog({
           )}
 
           {/* Bundles are sample content: not shown where samples cannot be bought (T3a). */}
-          {samplesOn && (
+          {samplesOn && SHOW_SAMPLE_COURSES && (
             <>
               {/* Fixed bundles (D86). SAMPLE bundles and prices until the client gives the real ones. */}
               <section aria-labelledby="bundles-heading" className="mt-16">

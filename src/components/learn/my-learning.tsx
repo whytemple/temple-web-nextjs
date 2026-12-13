@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { ProgressBar } from "@/components/ui/misc";
-import { allLessons, COURSES, getCourse, type Course } from "@/modules/catalog/courses";
+import { allLessons, COURSES, getCourse, SHOW_SAMPLE_COURSES, type Course } from "@/modules/catalog/courses";
 import { sampleSummary } from "@/modules/catalog/course-summary";
 import type { CourseSummary } from "@/modules/catalog/types";
 import type { CourseLearning } from "@/modules/catalog/service";
@@ -45,7 +45,7 @@ export function MyLearning({
     const l = learning[slug];
     return l ? { done: l.done, total: l.total, resumeLessonId: l.resumeLessonId } : undefined;
   };
-  const more = COURSES.filter((c) => !owned.includes(c.slug)).slice(0, MORE_LIMIT);
+  const more = SHOW_SAMPLE_COURSES ? COURSES.filter((c) => !owned.includes(c.slug)).slice(0, MORE_LIMIT) : [];
 
   // "Continue learning": the first course that is started but not finished.
   const progressOf = (c: Course) => {

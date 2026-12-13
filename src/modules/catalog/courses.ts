@@ -76,6 +76,13 @@ function resources(items: [string, ResourceType, string][]): Resource[] {
   return items.map(([title, type, size], i) => ({ id: `r${i + 1}`, title, type, size }));
 }
 
+/**
+ * Whether the nine sample courses (and the sample bundles made from them) are shown in the catalog, on the home page, in
+ * course suggestions and on My Learning. Off: only real courses (database rows, D98) are listed. The sample data and a
+ * sample course's own page stay in place, so turning this on again brings everything back.
+ */
+export const SHOW_SAMPLE_COURSES = false;
+
 export const COURSES: Course[] = [
   {
     slug: "data-analytics-foundations",
