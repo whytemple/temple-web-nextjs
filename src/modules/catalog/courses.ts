@@ -76,6 +76,14 @@ function resources(items: [string, ResourceType, string][]): Resource[] {
   return items.map(([title, type, size], i) => ({ id: `r${i + 1}`, title, type, size }));
 }
 
+/**
+ * Whether the nine sample courses (and the sample bundles made from them) are shown in the catalog, on the home page, in
+ * course suggestions and on My Learning. Off by default: only real courses (database rows, D98) are listed. Set
+ * NEXT_PUBLIC_SHOW_SAMPLE_COURSES=true to bring them back (the e2e test server does, in playwright.config.ts). A public
+ * variable on purpose: client components read it too. The sample data and a sample course's own page always stay in place.
+ */
+export const SHOW_SAMPLE_COURSES = process.env.NEXT_PUBLIC_SHOW_SAMPLE_COURSES === "true";
+
 export const COURSES: Course[] = [
   {
     slug: "data-analytics-foundations",
