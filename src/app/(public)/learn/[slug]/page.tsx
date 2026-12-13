@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { CourseExperience } from "@/components/learn/course-experience";
 import { RealCourse, RealCourseSkeleton } from "@/components/learn/real-course";
+import { brand } from "@/config/brand";
 import { env } from "@/lib/env";
 import { getSession } from "@/modules/auth/service";
 import { COURSES } from "@/modules/catalog/courses";
@@ -25,7 +26,20 @@ export async function generateMetadata({ params }: PageProps<"/learn/[slug]">): 
   const course = await getCourseSummary(slug);
   // A draft's name must not leak into the page title of a page that is not found for visitors.
   if (!course || course.state !== "published") return { title: "Course" };
-  return { title: course.title, description: course.tagline };
+  // The shared-link title and description (E2-S6); the image is this segment's opengraph-image.tsx.
+  return {
+    title: course.title,
+    description: course.tagline,
+    // A child's openGraph replaces the root's whole object, so the site name and type are repeated here.
+    openGraph: {
+      type: "website",
+      siteName: brand.name,
+      title: course.title,
+      description: course.tagline,
+      url: `/learn/${slug}`,
+    },
+    twitter: { card: "summary_large_image", title: course.title, description: course.tagline },
+  };
 }
 
 // The bot-check site key for the checkout's OTP step (public; the test key outside production, as on /login).
