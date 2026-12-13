@@ -84,6 +84,8 @@ export default defineConfig({
       STORAGE_PROVIDER: "fake",
       // The fake payments adapter even when .env switches the app to Razorpay: e2e never opens the real gateway.
       PAYMENTS_PROVIDER: "fake",
+      // The specs buy and grant the sample courses and bundles, which are hidden by default (D112).
+      NEXT_PUBLIC_SHOW_SAMPLE_COURSES: "true",
       // D107 locked codes need the HMAC key: a test key unless the shell sets one (a dev .env may not have it yet).
       PHONE_MATCH_KEY: process.env.PHONE_MATCH_KEY ?? "e2e-test-only-phone-match-key-0123456789",
     },

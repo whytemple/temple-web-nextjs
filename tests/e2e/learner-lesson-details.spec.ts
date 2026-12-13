@@ -396,15 +396,20 @@ test.describe("a database course on the public pages", () => {
     await expect(page.getByText(/could not be found|not found/i).first()).toBeVisible();
   });
 
-  test("the catalog and the home page list the published course, never the draft, and no sample courses", async ({
+  test("the catalog and the home page list the published course, never the draft, real ones before samples", async ({
     page,
   }) => {
     await page.goto("/learn");
     const cards = page.locator("article:visible").filter({ has: page.locator("h3") }); // a card is an article (payments merge)
     await expect(cards.filter({ hasText: "E2E Live Course" })).toHaveCount(1);
     await expect(cards.filter({ hasText: "E2E Draft Course" })).toHaveCount(0);
-    // The nine sample courses are hidden (SHOW_SAMPLE_COURSES in courses.ts).
-    await expect(page.getByTestId("sample-badge")).toHaveCount(0);
+    const firstSample = await cards.evaluateAll((els) =>
+      els.findIndex((el) => el.querySelector('[data-testid="sample-badge"]')),
+    );
+    const live = await cards.evaluateAll((els) => els.findIndex((el) => el.textContent?.includes("E2E Live Course")));
+    expect(live).toBeGreaterThanOrEqual(0);
+    expect(live).toBeLessThan(firstSample); // real before samples
+    await expect(page.getByTestId("sample-badge")).toHaveCount(9);
     // Search finds a database course by its computed skill.
     await page.getByRole("searchbox", { name: "Search courses" }).fill("negotiation");
     await expect(cards.filter({ hasText: "E2E Live Course" })).toHaveCount(1);
