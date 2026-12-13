@@ -4,19 +4,20 @@ import { CoachCallbackPlaceholder } from "@/components/home/coach-callback";
 import { HomeFaq } from "@/components/help/home-faq";
 import { CoachCallbackSession } from "@/components/home/coach-callback-session";
 import { HomeChatReplies } from "@/components/home/home-chat-replies";
-import { StoryRail } from "@/components/home/story-rail";
+import { TestimonialRail } from "@/components/home/testimonial-rail";
 import { CourseCard } from "@/components/learn/course-card";
 import { ButtonLink } from "@/components/ui/button";
 import { Eyebrow, LogoMark } from "@/components/ui/misc";
 import { brand } from "@/config/brand";
-import { sampleChatPreview, sampleCoach, sampleLaunchOffer, sampleStories } from "@/content/samples";
+import { sampleChatPreview, sampleCoach, sampleLaunchOffer } from "@/content/samples";
+import { testimonials } from "@/content/testimonials";
 import { env } from "@/lib/env";
 import { getSession } from "@/modules/auth/service";
 import { listCourses } from "@/modules/catalog/service";
 import { getHomeQuestion } from "@/modules/chat/service";
 import { ownedCourseSlugs } from "@/modules/commerce/service";
 
-// V5 home (D91). Sections: hero + guide preview, courses, student stories, career coach, FAQ, closing CTA.
+// V5 home (D91). Sections: hero + guide preview, courses, testimonials, career coach, FAQ, closing CTA.
 // Gaps against the artboard (see docs/prototype/reuse-map.md row 7):
 //  - The artboard's chat runs inside this page. It starts on /discover instead (client feedback 4973), so the card
 //    here is a preview: its question and quick replies come from the question set, and a tap keeps the answer in the
@@ -160,17 +161,20 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ---------------- Student stories ---------------- */}
-      <section className="pt-18 pb-14">
+      {/* ---------------- Testimonials ---------------- */}
+      <section aria-labelledby="voices-h" className="pt-18 pb-14">
         <div className="mx-auto max-w-[1200px] px-[clamp(18px,4vw,48px)]">
-          <StoryRail stories={sampleStories}>
+          <TestimonialRail testimonials={testimonials}>
             <div>
-              <Eyebrow className="mb-3.5">From confused to clear</Eyebrow>
-              <h2 className="font-display text-[clamp(30px,3.8vw,46px)] leading-[1.1] font-normal tracking-[-1px] text-ink">
-                Students like you.
+              <Eyebrow className="mb-3.5">Voices</Eyebrow>
+              <h2
+                id="voices-h"
+                className="font-display text-[clamp(30px,3.8vw,46px)] leading-[1.1] font-normal tracking-[-1px] text-ink"
+              >
+                In their <span className="text-brand-600">own words.</span>
               </h2>
             </div>
-          </StoryRail>
+          </TestimonialRail>
         </div>
       </section>
 
