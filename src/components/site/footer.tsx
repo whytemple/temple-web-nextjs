@@ -4,10 +4,13 @@ import { brand } from "@/config/brand";
 import { helpline } from "@/config/helpline";
 
 // V5 footer, single-row form (D91), in the navbar's navy and gold: the wordmark, gold links, a faint gold rule.
-// Privacy, Terms and Refunds links are added when those pages exist.
+// The legal pages (docs/specs/legal-pages.md): Terms also holds About Us.
 const LINKS = [
   { href: "/help", label: "Help & FAQ" },
   { href: "/learn", label: "Courses" },
+  { href: "/terms", label: "About & Terms" },
+  { href: "/refund-policy", label: "Refund Policy" },
+  { href: "/privacy", label: "Privacy" },
 ];
 
 export function Footer() {
