@@ -1,9 +1,9 @@
 // Integration test: entitlements. Real commerce service + real Postgres. Run with: npm run test:int
 import { eq, sql } from "drizzle-orm";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { entitlements } from "./schema";
-import { grantAccess, hasAccess, listAccess, revokeAccess } from "./service";
+import { grantAccess, hasAccess, listAccess, ownedCourseSlugs, revokeAccess, visibleOwnedSlugs } from "./service";
 
 const stamp = Date.now();
 let counter = 0;
@@ -15,6 +15,13 @@ beforeEach(async () => {
   await db.execute(
     sql`insert into auth_user (id, name, email) values (${userId}, 'Asha', ${userId + "@phone.invalid"})`,
   );
+});
+
+const PUBLISHED = `int-visible-published-${stamp}`;
+const DRAFT = `int-visible-draft-${stamp}`;
+
+afterAll(async () => {
+  await db.execute(sql`delete from courses where slug in (${PUBLISHED}, ${DRAFT})`);
 });
 
 const rows = () => db.select().from(entitlements).where(eq(entitlements.userId, userId));
@@ -75,6 +82,41 @@ describe("entitlements", () => {
     expect(await grantAccess({ userId: "", courseSlug: "x", grantedBy: admin })).toEqual({
       ok: false,
       code: "invalid_input",
+    });
+  });
+
+  describe("visibleOwnedSlugs (what learner screens show as owned)", () => {
+    beforeEach(async () => {
+      await db.execute(sql`delete from courses where slug in (${PUBLISHED}, ${DRAFT})`);
+      await db.execute(
+        sql`insert into courses (slug, title, tagline, category, level, price, list_price, instructor_name, state, published_at)
+            values (${PUBLISHED}, 'Visible Pub', 't', 'Communication', 'Beginner', 499, 999, 'T', 'published'::course_state, now()),
+                   (${DRAFT}, 'Visible Draft', 't', 'Communication', 'Beginner', 499, 999, 'T', 'draft'::course_state, null)`,
+      );
+    });
+
+    it("a learner sees only their real entitlements", async () => {
+      expect(await visibleOwnedSlugs(userId)).toEqual([]);
+      await grantAccess({ userId, courseSlug: "web-dev", grantedBy: admin });
+      expect(await visibleOwnedSlugs(userId)).toEqual(["web-dev"]);
+    });
+
+    it("an admin sees every published real course, not drafts, and no entitlement row is created", async () => {
+      await db.execute(sql`update auth_user set role = 'admin' where id = ${userId}`);
+      const slugs = await visibleOwnedSlugs(userId);
+      expect(slugs).toContain(PUBLISHED);
+      expect(slugs).not.toContain(DRAFT);
+      expect(await rows()).toHaveLength(0);
+    });
+
+    it("an admin keeps their own entitlements without duplicates, and checkout ownership stays entitlement-only", async () => {
+      await db.execute(sql`update auth_user set role = 'admin' where id = ${userId}`);
+      await grantAccess({ userId, courseSlug: PUBLISHED, grantedBy: admin });
+      await grantAccess({ userId, courseSlug: "web-dev", grantedBy: admin });
+      const slugs = await visibleOwnedSlugs(userId);
+      expect(slugs.filter((s) => s === PUBLISHED)).toHaveLength(1);
+      expect(slugs).toContain("web-dev");
+      expect(await ownedCourseSlugs(userId)).toEqual([PUBLISHED, "web-dev"].sort());
     });
   });
 });

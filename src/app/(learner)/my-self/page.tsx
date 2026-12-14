@@ -5,7 +5,7 @@ import { MyReportCard } from "@/components/report/my-report-card";
 import { env } from "@/lib/env";
 import { requireUser } from "@/modules/auth/service";
 import { courseLearning, getCourseSummary, type CourseLearning, type CourseSummary } from "@/modules/catalog/service";
-import { ownedCourseSlugs } from "@/modules/commerce/service";
+import { visibleOwnedSlugs } from "@/modules/commerce/service";
 
 export const metadata: Metadata = {
   title: "My Learning",
@@ -23,7 +23,7 @@ const report = (
 
 async function MyLearningWithCourses() {
   const session = await requireUser("/my-self");
-  const ownedSlugs = await ownedCourseSlugs(session.userId);
+  const ownedSlugs = await visibleOwnedSlugs(session.userId);
   // Owned real courses (database rows) as plain summaries; a sample slug answers with kind "sample" and is left out.
   const summaries = await Promise.all(ownedSlugs.map((slug) => getCourseSummary(slug)));
   const realCourses = summaries.filter((c): c is CourseSummary => c?.kind === "real");

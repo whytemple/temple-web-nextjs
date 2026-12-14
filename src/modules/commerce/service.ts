@@ -27,6 +27,7 @@ import {
   courseTitles,
   getProductForSale,
   isSampleProduct,
+  listCourses,
   productTitles,
   type ProductForSale,
 } from "@/modules/catalog/service";
@@ -802,6 +803,18 @@ export async function cancelCheckout(
 /** Courses the user may open (any active entitlement), sorted. The only source of "owned" for every screen. */
 export async function ownedCourseSlugs(userId: string): Promise<string[]> {
   return repo.activeCourseSlugs(userId);
+}
+
+/**
+ * Courses to show as "owned" on learner screens (My Learning, /learn, home): real entitlements, plus every published
+ * real course for an admin (who may open them all, see `hasAccess`). Display only: checkout and `ownedCourseSlugs` still
+ * use real entitlements.
+ */
+export async function visibleOwnedSlugs(userId: string): Promise<string[]> {
+  const owned = await repo.activeCourseSlugs(userId);
+  if (!(await isAdminUser(userId))) return owned;
+  const real = (await listCourses()).filter((c) => c.kind === "real").map((c) => c.slug);
+  return [...new Set([...owned, ...real])].sort();
 }
 
 /**
