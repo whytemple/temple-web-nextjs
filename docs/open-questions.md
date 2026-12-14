@@ -30,7 +30,7 @@ From the Scope of Work. Dates are "to give" unless stated.
 | Brand name, logo, colours, website address, name shown in login SMS | to give date | open |
 | Brand name, logo, colours, website address, name shown in login SMS | to give date | **name and logo given 2026-11-24** (D93: TEMPLE). **Colours: navy and gold from the logo (D94).** Still open: website address, SMS sender name |
 | Payment account in the client's business name (KYC; GST status) | to give date | open |
-| Privacy, terms and refund pages | to give date | open |
+| Privacy, terms and refund pages | to give date | pages built (D114, draft, not lawyer-reviewed). Client fills `src/config/legal.ts` placeholders and a lawyer reads the copy |
 | Approval of the 50-question bank wording, scoring cut-offs and report cards (style B, "Balanced" middle cards) | to give date | **approved 2026-11-03** (D69). Client's one change: even answer labels, applied |
 | Approval of the question sources (the pool) | to give date | **approved 2026-11-03** as part of the bank approval |
 | Sign-off on the scoring rules that are our own choices (bands 37/63, spread 13, minimum 80%, tie order R-I-A-S-E-C, straight-lining) | to give date | **approved 2026-11-03** (D69). The quiz stays at 2 questions per trait or type, so the thresholds fit as designed |
