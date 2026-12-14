@@ -30,6 +30,7 @@ import { ownedCourseSlugs } from "@/modules/commerce/service";
 //    typed mobile number is not built: we call the number verified at login.
 
 const SHOP_COURSE_COUNT = 8;
+const SHOP_GRID = "grid grid-cols-[repeat(auto-fill,minmax(270px,1fr))] gap-4.5";
 
 // The bot-check site key for the checkout's OTP step behind the course cards' Buy now (public; the test key outside
 // production, as on /login).
@@ -53,17 +54,33 @@ const COACH_POINTS = [
 async function ShopCourses() {
   const [all, session] = await Promise.all([listCourses(), getSession()]);
   const owned = session ? await ownedCourseSlugs(session.userId) : [];
-  return all
-    .slice(0, SHOP_COURSE_COUNT)
-    .map((c) => (
-      <CourseCard key={c.slug} course={c} siteKey={SITE_KEY} owned={owned.includes(c.slug)} className="h-full" />
-    ));
+  return (
+    <>
+      <div className={SHOP_GRID}>
+        {all.slice(0, SHOP_COURSE_COUNT).map((c) => (
+          <CourseCard key={c.slug} course={c} siteKey={SITE_KEY} owned={owned.includes(c.slug)} className="h-full" />
+        ))}
+      </div>
+      {/* "View all courses" only when /learn has more to show than this section already does. */}
+      {all.length > SHOP_COURSE_COUNT && (
+        <div className="mt-8 flex justify-center">
+          <ButtonLink href="/learn" variant="secondary">
+            View all courses <ArrowRight className="size-4" aria-hidden />
+          </ButtonLink>
+        </div>
+      )}
+    </>
+  );
 }
 
 function ShopCoursesSkeleton() {
-  return Array.from({ length: SHOP_COURSE_COUNT }, (_, i) => (
-    <div key={i} className="h-80 animate-pulse rounded-[20px] bg-mist motion-reduce:animate-none" aria-hidden />
-  ));
+  return (
+    <div className={SHOP_GRID}>
+      {Array.from({ length: SHOP_COURSE_COUNT }, (_, i) => (
+        <div key={i} className="h-80 animate-pulse rounded-[20px] bg-mist motion-reduce:animate-none" aria-hidden />
+      ))}
+    </div>
+  );
 }
 
 export default function HomePage() {
@@ -150,16 +167,9 @@ export default function HomePage() {
               Your knowledge gets you started. Your skills help you stand out.
             </p>
           </div>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(270px,1fr))] gap-4.5">
-            <Suspense fallback={<ShopCoursesSkeleton />}>
-              <ShopCourses />
-            </Suspense>
-          </div>
-          <div className="mt-8 flex justify-center">
-            <ButtonLink href="/learn" variant="secondary">
-              View all courses <ArrowRight className="size-4" aria-hidden />
-            </ButtonLink>
-          </div>
+          <Suspense fallback={<ShopCoursesSkeleton />}>
+            <ShopCourses />
+          </Suspense>
         </div>
       </section>
 

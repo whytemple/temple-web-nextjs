@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { brand } from "@/config/brand";
 import { ChatFlow } from "@/components/discover/chat-flow";
+import { ChatSkeleton } from "@/components/discover/chat-skeleton";
 import { HelplineLink } from "@/components/discover/helpline-link";
 import { redirect } from "next/navigation";
 import { GuestStart } from "@/components/discover/guest-start";
@@ -26,7 +27,7 @@ export const metadata: Metadata = {
 // quiz (D78): a verified learner, or a guest. A visitor with no session gets a guest made for them as the page opens (GuestStart, no button to press).
 export default function DiscoverPage() {
   return (
-    <Suspense fallback={<div className="min-h-[60vh]" aria-busy="true" />}>
+    <Suspense fallback={<ChatSkeleton />}>
       <Discover />
     </Suspense>
   );
