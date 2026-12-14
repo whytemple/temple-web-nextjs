@@ -25,8 +25,8 @@ Run `nvm use` first (Node 22; the shell may default to 23).
 ## Testing and CI
 - **Browser (e2e) tests do not run on pull requests.** They run on your machine: a `pre-push` hook (`.githooks/`, installed by `npm install`) runs lint, typecheck, format, unit tests, then the e2e specs your changes touch plus all `@smoke` tests. Push `wip/*` branches to skip it; `SKIP_E2E=1 git push` skips only the browser part. The hook needs Postgres: `docker compose up -d db`.
 - Before marking a feature done, run the whole suite once: `npm run test:e2e`.
-- **Pull requests (CI)** run lint, typecheck, format, unit + integration tests, builds and security scans. Add the `full-e2e` label to a risky PR (auth, payments, migrations) to run the full e2e there too.
-- **Nightly (CI)** runs the full e2e on `dev` when it changed that day (needs the workflow on `main` to fire).
+- **Pull requests (CI)** run lint, typecheck, format, unit + integration tests, builds and security scans. **`dev` is production** (auto-deploys on push). A PR to `dev` that touches auth, payments/webhooks or database migrations **must** carry the `full-e2e` label and be green before merge; the PR template has a checkbox for it.
+- **Nightly (CI)** is **currently inactive**. It would run the full e2e on `dev` when it changed that day, but scheduled runs use the default branch's copy of the workflow, and the default branch is `main`, which does not have `e2e-nightly.yml`. It starts working once the default branch is switched to `dev` (GitHub Settings → Branches) or the workflow is merged to `main`. Until then, the `full-e2e` label and the local pre-push run are the only e2e gates.
 - **`@smoke`**: add ` @smoke` to the end of a test title for a critical flow (login, checkout, quiz and report, video lessons, admin login). Keep it to a few tests per spec; they run on every push. `scripts/e2e-changed.mjs` maps changed source paths to specs: extend its table when you add a module.
 
 ## Architecture rules

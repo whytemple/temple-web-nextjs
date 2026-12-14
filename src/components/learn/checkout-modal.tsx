@@ -863,6 +863,25 @@ function CheckoutBody({
             </p>
           )}
 
+          {!free && (
+            <p className="mt-3 text-center text-[13px] text-muted" data-testid="checkout-legal">
+              By paying you agree to our{" "}
+              <a href="/terms" target="_blank" rel="noopener" className="font-semibold text-brand-600 underline">
+                Terms
+              </a>{" "}
+              and{" "}
+              <a
+                href="/refund-policy"
+                target="_blank"
+                rel="noopener"
+                className="font-semibold text-brand-600 underline"
+              >
+                Refund Policy
+              </a>
+              .
+            </p>
+          )}
+
           {payError && (
             <p role="alert" className="mt-4 text-center text-sm text-danger" data-testid="checkout-error">
               {payError}

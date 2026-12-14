@@ -7,6 +7,7 @@ Spec: `docs/specs/…`
 - [ ] `npm run lint && npm run typecheck && npm run test` pass
 - [ ] Tried it at **375px** (phone) and desktop. Screenshot (phone):
 - [ ] New logic has tests (scoring, entitlements, webhooks, rate limits where touched)
+- [ ] Touches auth, payments/webhooks or database migrations? Added the **`full-e2e`** label and it is green (`dev` is production: it deploys on every push)
 
 ## Invariants (tick or explain)
 - [ ] No raw chat text stored; answers saved by fixed question ID only

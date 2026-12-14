@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { ShieldCheck, Smartphone } from "lucide-react";
 import { sendOtp, verifyOtp } from "@/modules/auth/actions";
 import { nationalDigits } from "@/lib/phone";
@@ -149,6 +150,17 @@ export function LoginForm({ next, siteKey, copy = LOGIN_COPY }: { next: string; 
       <p className="mt-5 flex items-center justify-center gap-2 text-[13px] text-muted">
         <ShieldCheck className="size-4 shrink-0 text-brand-600" aria-hidden />
         {copy.footnote}
+      </p>
+      <p className="mt-3 text-center text-[13px] text-muted" data-testid="login-legal">
+        By continuing you agree to our{" "}
+        <Link href="/terms" className="font-semibold text-brand-600 underline underline-offset-2">
+          Terms
+        </Link>{" "}
+        and{" "}
+        <Link href="/privacy" className="font-semibold text-brand-600 underline underline-offset-2">
+          Privacy Policy
+        </Link>
+        .
       </p>
     </div>
   );
