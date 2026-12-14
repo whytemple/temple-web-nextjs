@@ -16,7 +16,9 @@ async function Profile() {
 
 export default function ProfilePage() {
   return (
-    <div className="mx-auto max-w-[1200px] px-[clamp(18px,4vw,48px)] py-12">
+    // One narrow column in the middle of the page: the back link, heading and card share the same left edge, so the
+    // form reads as one block instead of a small card against the left with empty space beside it.
+    <div className="mx-auto w-full max-w-xl px-[clamp(18px,4vw,48px)] py-10 sm:py-14">
       <Link href="/my-self" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-700">
         ← My Learning
       </Link>
@@ -24,7 +26,7 @@ export default function ProfilePage() {
       <h1 className="mb-8 font-display text-[clamp(30px,3.8vw,46px)] leading-[1.1] font-normal tracking-[-1px] text-ink">
         Your <span className="text-brand-600">details</span>
       </h1>
-      <Suspense fallback={<div className="h-80 max-w-xl rounded-[20px] bg-mist" aria-busy="true" />}>
+      <Suspense fallback={<div className="h-80 rounded-[20px] bg-mist" aria-busy="true" />}>
         <Profile />
       </Suspense>
     </div>

@@ -64,7 +64,7 @@ export function ProfileForm({ initial }: { initial: { name: string; email: strin
     <form
       onSubmit={submit}
       noValidate
-      className="flex max-w-xl flex-col gap-5 rounded-[20px] border border-line bg-white p-5.5"
+      className="flex w-full flex-col gap-5 rounded-[20px] border border-line bg-white p-5.5 shadow-soft sm:p-7"
       data-testid="profile-form"
     >
       <div>

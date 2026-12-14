@@ -6,6 +6,7 @@ import { startGuestSession } from "@/modules/auth/actions";
 import { authMessage } from "@/components/auth/messages";
 import { useTurnstile } from "@/components/auth/use-turnstile";
 import { Button } from "@/components/ui/button";
+import { ChatSkeleton } from "./chat-skeleton";
 
 // What a visitor with no session sees on /discover (D78): nothing to press. The guest session is made for them as the
 // page opens (still behind the invisible bot check, which the server verifies) and the chat appears. Only if that
@@ -46,8 +47,11 @@ export function GuestStart({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // While the guest session is being made, show the same skeleton as the loading screen so the page does not change
+  // look between "loading" and "opening". One root for both states, so the bot-check container below is never
+  // remounted when an error shows.
   return (
-    <div className="mx-auto max-w-xl px-4 py-16 text-center" data-testid="guest-start">
+    <div className={error ? "mx-auto max-w-xl px-4 py-16 text-center" : undefined} data-testid="guest-start">
       {error ? (
         <>
           <h1 className="font-display text-[28px] font-normal tracking-[-1px] text-ink sm:text-[34px]">{title}</h1>
@@ -60,9 +64,9 @@ export function GuestStart({
           </Button>
         </>
       ) : (
-        <p className="text-sm text-muted" role="status" data-testid="guest-opening">
-          Opening your chat…
-        </p>
+        <div data-testid="guest-opening">
+          <ChatSkeleton caption="Opening your chat…" />
+        </div>
       )}
       <div ref={container} />
     </div>
