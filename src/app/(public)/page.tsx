@@ -17,7 +17,7 @@ import { env } from "@/lib/env";
 import { getSession } from "@/modules/auth/service";
 import { listCourses } from "@/modules/catalog/service";
 import { getHomeQuestion } from "@/modules/chat/service";
-import { ownedCourseSlugs } from "@/modules/commerce/service";
+import { visibleOwnedSlugs } from "@/modules/commerce/service";
 
 // V5 home (D91). Sections: hero + guide preview, courses, testimonials, career coach, FAQ, closing CTA.
 // Gaps against the artboard (see docs/prototype/reuse-map.md row 7):
@@ -52,7 +52,7 @@ const COACH_POINTS = [
  */
 async function ShopCourses() {
   const [all, session] = await Promise.all([listCourses(), getSession()]);
-  const owned = session ? await ownedCourseSlugs(session.userId) : [];
+  const owned = session ? await visibleOwnedSlugs(session.userId) : [];
   return all
     .slice(0, SHOP_COURSE_COUNT)
     .map((c) => (
