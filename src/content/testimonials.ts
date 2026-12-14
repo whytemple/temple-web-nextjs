@@ -8,7 +8,7 @@ import yash from "./testimonials/yash-jain.jpg";
 import avani from "./testimonials/avani-chaturvedi.png";
 import harshika from "./testimonials/harshika-agarwal.jpg";
 
-// Real, written testimonials for the "In their own words" section on the home page. The wording, names and photos are
+// Real, written testimonials for the "Ask the leaders we've trained" section on the home page. The wording, names and photos are
 // copied as published on selfbygs.com (the SELF brand site). Edit the text here; keep each quote exactly as the person
 // approved it.
 

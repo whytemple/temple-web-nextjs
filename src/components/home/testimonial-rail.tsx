@@ -5,7 +5,7 @@ import Image from "next/image";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import type { Testimonial } from "@/content/testimonials";
 
-// "In their own words" carousel. The only client code on the home page besides the course cards: two arrow buttons
+// "Ask the leaders we've trained" carousel. The only client code on the home page besides the course cards: two arrow buttons
 // that scroll a CSS scroll-snap rail. The testimonials are real and live in `src/content/testimonials.ts`.
 
 const arrowClass =

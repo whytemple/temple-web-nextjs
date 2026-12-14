@@ -138,7 +138,7 @@ export default function HomePage() {
 
       {/* ---------------- Courses ---------------- */}
       <section id="shop" aria-labelledby="shop-h" className="scroll-mt-20 border-y border-line bg-white">
-        <div className="mx-auto max-w-7xl px-4.5 py-16 sm:px-6">
+        <div className="mx-auto max-w-[1200px] px-[clamp(18px,4vw,48px)] py-16">
           <div className="mb-7">
             <h2
               id="shop-h"
@@ -168,12 +168,12 @@ export default function HomePage() {
         <div className="mx-auto max-w-[1200px] px-[clamp(18px,4vw,48px)]">
           <TestimonialRail testimonials={testimonials}>
             <div>
-              <Eyebrow className="mb-3.5">Voices</Eyebrow>
+              <Eyebrow className="mb-3.5">Leaders</Eyebrow>
               <h2
                 id="voices-h"
                 className="font-display text-[clamp(30px,3.8vw,46px)] leading-[1.1] font-normal tracking-[-1px] text-ink"
               >
-                In their <span className="text-brand-600">own words.</span>
+                Ask the leaders <span className="text-brand-600">we&apos;ve trained.</span>
               </h2>
             </div>
           </TestimonialRail>
