@@ -299,8 +299,8 @@ describe("admin users list", () => {
     expect(view.rows[0]).toMatchObject({ role: "admin" });
     expect(view.stats).toEqual({ total: 3, admins: 1, named: 1, newThisWeek: 3 });
     expect(view).toMatchObject({ total: 3, page: 1, pageCount: 1 });
-    // the raw numbers never leave the module
-    expect(JSON.stringify(view)).not.toMatch(/\+91(987|900)\d{7}/);
+    // Admins see the full number (D116), but never the login's placeholder email. Everyone else still gets only the
+    // masked number: see "never exposes the raw phone in the session view" above.
     expect(JSON.stringify(view)).not.toContain("phone.invalid");
   });
 
