@@ -13,6 +13,8 @@ export async function coursesForInterests(
     slug: c.slug,
     title: c.title,
     tagline: c.tagline,
+    category: c.category,
+    coverUrl: c.coverUrl,
     riasecTypes: c.riasecTypes,
     priority: c.priority,
     publishedAt: c.publishedAt,

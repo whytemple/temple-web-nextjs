@@ -135,7 +135,9 @@ export function UsersView({
             <tbody>
               {view.rows.map((user) => (
                 <tr key={user.id} className="border-t border-slate-100">
-                  <td className="px-5 py-3.5 font-semibold tabular-nums">{user.phoneMasked}</td>
+                  <td className="px-5 py-3.5 font-semibold tabular-nums" data-testid="user-phone">
+                    {user.phone || "—"}
+                  </td>
                   <td className={cn("px-5 py-3.5", user.name ? "font-medium" : "text-slate-500")}>
                     {user.name || "Not given yet"}
                   </td>
@@ -153,7 +155,7 @@ export function UsersView({
                   <td className="px-5 py-2">
                     <CourseAccess
                       userId={user.id}
-                      userLabel={user.phoneMasked}
+                      userLabel={user.phone || user.name || "this user"}
                       items={access[user.id] ?? []}
                       courses={courses}
                     />

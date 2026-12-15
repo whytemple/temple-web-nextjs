@@ -39,7 +39,7 @@ export const field =
 export const darkButton =
   "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-brand-700 px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-800 disabled:opacity-45";
 export const lightButton =
-  "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-ink ring-1 ring-slate-200 transition-colors hover:bg-slate-50 disabled:opacity-45";
+  "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-ink shadow-sm ring-1 ring-slate-300 transition-colors hover:bg-slate-50 hover:ring-slate-400 disabled:opacity-45";
 
 export function Note({ text, error }: { text: string | null; error: boolean }) {
   if (!text) return null;

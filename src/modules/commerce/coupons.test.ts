@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { checkCoupon, normalizeCode, validateNewCoupon, type CouponRule, type NewCouponInput } from "./coupons";
+import {
+  checkCoupon,
+  normalizeCode,
+  validateCouponEdit,
+  validateNewCoupon,
+  type CouponRule,
+  type NewCouponInput,
+} from "./coupons";
 
 const NOW = new Date("2026-12-01T10:00:00Z");
 const LATER = new Date("2027-01-01T00:00:00Z");
@@ -114,5 +121,47 @@ describe("validateNewCoupon", () => {
     });
     expect(validateNewCoupon(input({ code: "x" }), NOW, prices)).toEqual({ ok: false, reason: "bad_code" });
     expect(validateNewCoupon(input({ maxUses: 0 }), NOW, prices)).toEqual({ ok: false, reason: "bad_max_uses" });
+  });
+});
+
+describe("validateCouponEdit", () => {
+  const prices = (p: { kind: string; slug: string }) => (p.slug === "python" ? 199900 : null);
+  const current = { code: "DIWALI25", usedCount: 4 };
+  const edit = (over: Partial<Omit<NewCouponInput, "code">> = {}) => ({
+    kind: "percent" as const,
+    value: 20,
+    product: null,
+    endsAt: LATER,
+    maxUses: null,
+    ...over,
+  });
+
+  it("keeps the saved code and takes the new fields", () => {
+    expect(validateCouponEdit(edit(), current, NOW, prices)).toMatchObject({
+      ok: true,
+      coupon: { code: "DIWALI25", value: 20, endsAt: LATER },
+    });
+  });
+  it("extends an expired coupon by giving a day in the future, and refuses a day in the past", () => {
+    expect(validateCouponEdit(edit({ endsAt: LATER }), current, NOW, prices).ok).toBe(true);
+    expect(validateCouponEdit(edit({ endsAt: new Date("2026-11-01T00:00:00Z") }), current, NOW, prices)).toEqual({
+      ok: false,
+      reason: "ends_in_past",
+    });
+  });
+  it("does not let max uses fall below the uses already counted", () => {
+    expect(validateCouponEdit(edit({ maxUses: 3 }), current, NOW, prices)).toEqual({
+      ok: false,
+      reason: "max_uses_below_used",
+    });
+    expect(validateCouponEdit(edit({ maxUses: 4 }), current, NOW, prices).ok).toBe(true);
+    expect(validateCouponEdit(edit({ maxUses: null }), current, NOW, prices).ok).toBe(true);
+  });
+  it("applies the create rules to the discount and the product", () => {
+    expect(validateCouponEdit(edit({ value: 95 }), current, NOW, prices)).toEqual({ ok: false, reason: "bad_percent" });
+    expect(validateCouponEdit(edit({ product: { kind: "course", slug: "nope" } }), current, NOW, prices)).toEqual({
+      ok: false,
+      reason: "unknown_product",
+    });
   });
 });

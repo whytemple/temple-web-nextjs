@@ -4,13 +4,25 @@
 import type { RiasecType } from "./courses";
 
 export type { RiasecType } from "./courses";
-export type CourseSuggestion = { slug: string; title: string; tagline: string };
+/**
+ * What the report shows for a suggested course: the card text plus its cover. `coverUrl` is a short-lived signed link
+ * (null when the course has no cover: the card then draws its category tile); `category` picks that tile's colour and icon.
+ */
+export type CourseSuggestion = {
+  slug: string;
+  title: string;
+  tagline: string;
+  category: string | null;
+  coverUrl: string | null;
+};
 
 /** What the ranking needs to know about a course. */
 export type RankableCourse = {
   slug: string;
   title: string;
   tagline: string;
+  category?: string;
+  coverUrl?: string | null;
   riasecTypes: readonly RiasecType[];
   /** The admin's priority, lower first. It only breaks ties between equal matches (and orders the fallback). */
   priority: number;
@@ -23,7 +35,13 @@ const RANK_POINTS = [3, 2, 1] as const;
 /** Weight of a course's tag by its position: the admin's 1st tag counts most, then 2nd, then 3rd. */
 const TAG_WEIGHTS = [3, 2, 1] as const;
 
-const slim = ({ slug, title, tagline }: RankableCourse): CourseSuggestion => ({ slug, title, tagline });
+const slim = ({ slug, title, tagline, category, coverUrl }: RankableCourse): CourseSuggestion => ({
+  slug,
+  title,
+  tagline,
+  category: category ?? null,
+  coverUrl: coverUrl ?? null,
+});
 
 /** Lower priority first, then newer, then slug: a fixed order, so the list never shuffles between page loads. */
 const byPriority = (a: RankableCourse, b: RankableCourse) =>

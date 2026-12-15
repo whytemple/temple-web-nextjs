@@ -209,6 +209,8 @@ const createCouponSchema = z.object({
   oncePerLearner: z.boolean().default(false),
 });
 
+const updateCouponSchema = createCouponSchema.omit({ code: true }).extend({ couponId: z.uuid() });
+
 /** End of the given day in India time (UTC+5:30): the coupon expires at midnight after its last day. */
 const endOfIstDay = istDayEnd;
 
@@ -221,6 +223,24 @@ export async function createCouponAction(input: unknown) {
     const [productKind, productSlug] = product ? (product.split(":") as [commerce.ProductKind, string]) : [];
     return commerce.createCoupon(session, {
       code,
+      kind,
+      value: kind === "fixed" ? value * 100 : value,
+      product: productKind && productSlug ? { kind: productKind, slug: productSlug } : null,
+      endsAt: endOfIstDay(endsOn),
+      maxUses,
+      oncePerLearner,
+    });
+  });
+}
+
+export async function updateCouponAction(input: unknown) {
+  const parsed = updateCouponSchema.safeParse(input);
+  if (!parsed.success) return invalid;
+  return guarded(async () => {
+    const session = await requireAdmin("/admin/coupons");
+    const { couponId, kind, value, product, endsOn, maxUses, oncePerLearner } = parsed.data;
+    const [productKind, productSlug] = product ? (product.split(":") as [commerce.ProductKind, string]) : [];
+    return commerce.updateCoupon(session, couponId, {
       kind,
       value: kind === "fixed" ? value * 100 : value,
       product: productKind && productSlug ? { kind: productKind, slug: productSlug } : null,

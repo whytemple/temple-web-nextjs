@@ -38,6 +38,18 @@ export async function setCouponActive(id: string, active: boolean): Promise<Coup
   return row;
 }
 
+/** An admin's edit: everything but the code (and the counters, which only checkout moves). */
+export async function updateCoupon(
+  id: string,
+  fields: Pick<
+    NewCouponRow,
+    "kind" | "value" | "productKind" | "productSlug" | "endsAt" | "maxUses" | "oncePerLearner"
+  >,
+): Promise<CouponRow | undefined> {
+  const [row] = await db.update(coupons).set(fields).where(eq(coupons.id, id)).returning();
+  return row;
+}
+
 export async function findCouponById(id: string): Promise<CouponRow | undefined> {
   const [row] = await db.select().from(coupons).where(eq(coupons.id, id));
   return row;

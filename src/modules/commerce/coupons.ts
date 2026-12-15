@@ -92,3 +92,20 @@ export function validateNewCoupon(
   }
   return { ok: true, coupon: { ...input, code } };
 }
+
+/**
+ * The admin's edit rules. The code never changes (it is printed, shared and unique); everything else may. The same rules
+ * as a new coupon apply, so an EXPIRED coupon is extended by picking a last day that is today or later. Max uses may not
+ * go below the uses already counted. Returns the cleaned fields, or why the edit is refused.
+ */
+export function validateCouponEdit(
+  input: Omit<NewCouponInput, "code">,
+  current: { code: string; usedCount: number },
+  now: Date,
+  pricePaiseOf: (product: ProductRef) => number | null,
+): { ok: true; coupon: NewCouponInput } | { ok: false; reason: CouponRuleError } {
+  const checked = validateNewCoupon({ ...input, code: current.code }, now, pricePaiseOf);
+  if (!checked.ok) return checked;
+  if (input.maxUses != null && input.maxUses < current.usedCount) return { ok: false, reason: "max_uses_below_used" };
+  return checked;
+}

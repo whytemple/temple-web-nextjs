@@ -88,7 +88,7 @@ describe("rankCourses", () => {
 
   it("hands out plain fields only (no icon component, price or priority) so a client component can take them", () => {
     const [first] = coursesForInterests(["I"]).courses;
-    expect(Object.keys(first!).sort()).toEqual(["slug", "tagline", "title"]);
+    expect(Object.keys(first!).sort()).toEqual(["category", "coverUrl", "slug", "tagline", "title"]);
     expect(() => JSON.stringify(first)).not.toThrow();
   });
 

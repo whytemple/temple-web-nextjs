@@ -12,11 +12,13 @@ import {
   submitName,
 } from "@/modules/chat/actions";
 import { takeHomeAnswer } from "@/components/home/home-answer";
+import { REPORT_BUILD_MS, REPORT_BUILD_REDUCED_MS } from "@/modules/chat/finishing";
 import type { ResultView } from "@/modules/chat/types";
 import type { ChatErrorCode, NextStep, Progress, StageId, TranscriptItem } from "@/modules/chat/types";
 import { ChatCard } from "./chat-card";
 import { chatMessage } from "./chat-messages";
 import { HelplineLink } from "./helpline-link";
+import { clearReportBuilding, markReportBuilding } from "./report-building-flag";
 import { QuizRail } from "./quiz-rail";
 import { QuizStepper } from "./quiz-stepper";
 import { ScaleQuestion } from "./scale-question";
@@ -37,10 +39,6 @@ type View =
   | { type: "resume"; answered: number; total: number }
   | { type: "retry"; stage: string }
   | { type: "stopped"; waitSec: number };
-
-/** How long the "building your report" screen stays up at least (shorter when the learner asked for less motion). */
-const FINISHING_MIN_MS = 5000;
-const FINISHING_MIN_REDUCED_MS = 1500;
 
 /** The same progress with every question counted as answered (for the finishing and saved-result screens). */
 const asComplete = (progress: Progress): Progress => ({
@@ -64,6 +62,7 @@ export function ChatFlow({
   attemptId: initialAttemptId,
   initial,
   finished,
+  building = 0,
   resume,
   transcript,
 }: {
@@ -71,6 +70,11 @@ export function ChatFlow({
   initial: NextStep;
   /** Set when the learner already finished: show the saved result instead of a quiz. */
   finished?: ResultView;
+  /**
+   * Milliseconds the "building your report" screen still has to run, when the quiz was scored a moment ago (the learner
+   * came back to Career Discovery while the report was being built). Then the screen shows and moves on to the report.
+   */
+  building?: number;
   /** Set for a returning learner with an unfinished quiz (D75): ask "Continue or start again" before the quiz. */
   resume?: { answered: number; total: number };
   /** What was already asked and answered in the chat (from the server), so a reload shows the same thread. */
@@ -81,7 +85,9 @@ export function ChatFlow({
   // A learner who reloads with every question answered goes straight to finishing.
   const [view, setView] = useState<View>(
     finished
-      ? { type: "finished", result: finished }
+      ? building > 0
+        ? { type: "finishing" }
+        : { type: "finished", result: finished }
       : resume
         ? { type: "resume", ...resume }
         : initial.kind === "done"
@@ -145,12 +151,22 @@ export function ChatFlow({
   /** Scores the attempt. State changes come after the server answers, never while rendering. */
   const finishNow = async (id: string) => {
     const startedAt = Date.now();
+    // Told to the route's loading screen, so Career Discovery opened from the menu now does not show a chat skeleton.
+    markReportBuilding();
+    try {
+      await scoreAndOpenReport(id, startedAt);
+    } finally {
+      clearReportBuilding();
+    }
+  };
+
+  const scoreAndOpenReport = async (id: string, startedAt: number) => {
     const res = await finishAttempt({ attemptId: id });
     if (res.ok) {
       // Scoring is quick, but a screen that flashes by in half a second looks like a glitch and cannot be read. Keep it
       // up for a few seconds in all cases (a visitor without a phone number then sees the phone popup on the report page).
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      const minMs = reduce ? FINISHING_MIN_REDUCED_MS : FINISHING_MIN_MS;
+      const minMs = reduce ? REPORT_BUILD_REDUCED_MS : REPORT_BUILD_MS;
       await new Promise((resolve) => setTimeout(resolve, Math.max(0, minMs - (Date.now() - startedAt))));
       // The report opens on its own (E4-S11). The finishing screen stays up until the report page replaces it.
       return router.replace("/discover/report");
@@ -166,6 +182,11 @@ export function ChatFlow({
   };
 
   useEffect(() => {
+    // Came back while the report was still being built: let the screen finish its time, then open the report.
+    if (finished && building > 0) {
+      const timer = setTimeout(() => router.replace("/discover/report"), building);
+      return () => clearTimeout(timer);
+    }
     if (initial.kind === "done" && !finished && !resume) run(() => finishNow(attemptId));
     // Only on first load: later finishes are started by an answer.
     // eslint-disable-next-line react-hooks/exhaustive-deps

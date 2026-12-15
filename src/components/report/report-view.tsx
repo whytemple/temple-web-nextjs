@@ -5,6 +5,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { cn } from "@/lib/format";
 import type { LatestReport } from "@/modules/chat/service";
 import { personaLead } from "./persona-copy";
+import { CourseCover } from "./course-cover";
 import { CourseLink, PrintButton, ReportLink } from "./report-actions";
 import { Letter, Radar, TRAIT_BG, TYPE_BG } from "./report-parts";
 import { ReportPrint } from "./report-print";
@@ -157,18 +158,23 @@ export function ReportView({ report, children }: { report: LatestReport; childre
           </div>
 
           {next && (
-            <div className="rounded-3xl bg-white/95 p-5 text-ink shadow-glow sm:p-6 print:hidden">
-              <p className="text-xs font-bold tracking-[1.2px] text-muted uppercase">Your next step</p>
-              <p className="mt-3 font-display text-[22px] leading-tight font-medium tracking-[-0.3px]">{next.title}</p>
-              <p className="mt-1.5 text-sm leading-[1.55] text-body">{next.tagline}</p>
-              <ButtonLink
-                href={`/learn/${next.slug}`}
-                size="sm"
-                className="mt-4 w-full"
-                aria-label={`Open course: ${next.title}`}
-              >
-                View the course
-              </ButtonLink>
+            <div className="overflow-hidden rounded-3xl bg-white/95 text-ink shadow-glow print:hidden">
+              <CourseCover course={next} className="h-36 sm:h-40" />
+              <div className="p-5 sm:p-6">
+                <p className="text-xs font-bold tracking-[1.2px] text-muted uppercase">Your next step</p>
+                <p className="mt-2.5 font-display text-[22px] leading-tight font-medium tracking-[-0.3px]">
+                  {next.title}
+                </p>
+                <p className="mt-1.5 line-clamp-2 text-sm leading-[1.55] text-body">{next.tagline}</p>
+                <ButtonLink
+                  href={`/learn/${next.slug}`}
+                  size="sm"
+                  className="mt-4 w-full"
+                  aria-label={`Open course: ${next.title}`}
+                >
+                  View the course
+                </ButtonLink>
+              </div>
             </div>
           )}
         </header>
@@ -388,14 +394,27 @@ export function ReportView({ report, children }: { report: LatestReport; childre
         >
           <ul className="grid gap-4 lg:grid-cols-3">
             {report.courses.map((course) => (
-              <li key={course.slug} className="flex flex-col rounded-[22px] border border-line bg-paper p-5">
-                <CourseLink
-                  href={`/learn/${course.slug}`}
-                  className="font-display text-xl leading-tight font-medium tracking-[-0.3px] text-ink hover:text-brand-600"
-                >
-                  {course.title}
-                </CourseLink>
-                <p className="mt-2 text-sm leading-[1.55] text-body">{course.tagline}</p>
+              <li
+                key={course.slug}
+                className="group relative flex flex-col overflow-hidden rounded-[22px] border border-line bg-paper transition-[border-color,box-shadow] hover:border-brand-200 hover:shadow-lift has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-brand-600"
+              >
+                <CourseCover course={course} className="h-36 sm:h-40" />
+                <div className="flex flex-1 flex-col gap-2 p-5">
+                  {course.category && (
+                    <p className="text-[11px] font-bold tracking-[1.2px] text-brand-700 uppercase">{course.category}</p>
+                  )}
+                  {/* Stretched link: its ::after covers the whole card, so a tap anywhere opens the course. */}
+                  <CourseLink
+                    href={`/learn/${course.slug}`}
+                    className="line-clamp-2 font-display text-xl leading-tight font-medium tracking-[-0.3px] text-ink outline-none group-hover:text-brand-600 after:absolute after:inset-0 after:content-['']"
+                  >
+                    {course.title}
+                  </CourseLink>
+                  <p className="line-clamp-2 text-sm leading-[1.55] text-body">{course.tagline}</p>
+                  <span className="mt-auto pt-2 text-sm font-bold text-brand-700" aria-hidden>
+                    View course →
+                  </span>
+                </div>
               </li>
             ))}
           </ul>

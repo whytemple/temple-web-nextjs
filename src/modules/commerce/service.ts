@@ -32,7 +32,7 @@ import {
   type ProductForSale,
 } from "@/modules/catalog/service";
 import { ORDERS_PAGE_SIZE, orderPageCount, orderSearchTerms, type OrderFilters } from "./admin-orders";
-import { normalizeCode, validateNewCoupon, type CouponRule, type NewCouponInput } from "./coupons";
+import { normalizeCode, validateCouponEdit, validateNewCoupon, type CouponRule, type NewCouponInput } from "./coupons";
 import { RECEIPT_JOB } from "./jobs";
 import { barLastDay, couponLive, offerBarVisible, validateOfferBar, type OfferBarInput } from "./offer-bar";
 import type { CodeListFilters, OfferListFilters } from "./admin-offers";
@@ -959,6 +959,42 @@ export async function createCoupon(
   });
   if (!row) return { ok: false, code: "duplicate_code" };
   logger.info("coupon created", { couponId: row.id });
+  return { ok: true, coupon: toCouponView(row) };
+}
+
+export type UpdateCouponInput = Omit<CreateCouponInput, "code">;
+
+/**
+ * Changes a coupon (everything except its code), mainly to extend an expired one without making a new code. The same
+ * rules as a new coupon apply (see `validateCouponEdit`). Orders already paid keep the price they were charged: an
+ * order stores its own amounts, so no past order changes.
+ */
+export async function updateCoupon(
+  session: AdminSession,
+  couponId: string,
+  input: UpdateCouponInput,
+  now: Date = new Date(),
+): Promise<CommerceResult<{ coupon: CouponView }>> {
+  if (!isAdmin(session)) return { ok: false, code: "forbidden" };
+  const current = await repo.findCouponById(couponId);
+  if (!current) return { ok: false, code: "not_found" };
+  const limitedTo = input.product
+    ? await getProductForSale(input.product.kind, input.product.slug, { includeDrafts: true })
+    : null;
+  const checked = validateCouponEdit(input, current, now, () => limitedTo?.pricePaise ?? null);
+  if (!checked.ok) return { ok: false, code: "invalid_input", reason: checked.reason };
+  const c = checked.coupon;
+  const row = await repo.updateCoupon(couponId, {
+    kind: c.kind,
+    value: c.value,
+    productKind: c.product?.kind ?? null,
+    productSlug: c.product?.slug ?? null,
+    endsAt: c.endsAt,
+    maxUses: c.maxUses,
+    oncePerLearner: c.oncePerLearner ?? false,
+  });
+  if (!row) return { ok: false, code: "not_found" };
+  logger.info("coupon updated", { couponId: row.id });
   return { ok: true, coupon: toCouponView(row) };
 }
 
