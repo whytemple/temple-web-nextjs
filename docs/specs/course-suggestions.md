@@ -10,7 +10,7 @@ The report suggests courses from the learner's interest scores. The rule must be
 ## The rule (one picture)
 1. **Learner side (unchanged).** Quiz → 6 interest scores → top 3 letters (the Holland code), or **flat** (no clear lead, no code). See `scoring.ts` `scoreRiasec`.
 2. **Course side.** Each course has 1 to 3 interest **tags** (required to publish) and a **priority** number (lower = shown first).
-3. **Points.** A course scores, for each of its tags found in the learner's code: 3 if it is the learner's 1st interest, 2 if 2nd, 1 if 3rd. The points come from the **learner's rank**, not from the order the admin ticked the tags. Points add up. 0 points = not suggested.
+3. **Points (changed 2026-12-15).** A course scores, for each of its tags found in the learner's code: learner rank points (3 if 1st interest, 2 if 2nd, 1 if 3rd) **times** the tag's weight on the course (3 if it is the admin's 1st tag, 2 if 2nd, 1 if 3rd). Scores add up. 0 = not suggested. Reason: with rank points only, two courses that both carry the learner's top interest tied, and priority/newest decided, ignoring which course is built around that interest.
 4. **Order.** Most points first. Same points: lower priority number first. Still tied: newer `published_at` first, then slug (so the order never changes between page loads).
 5. **Limit.** Top 3 shown in the report.
 6. **Fallback.** Flat profile, or nothing scored: the first 3 courses by priority (then newer, then slug). The report keeps its existing "broad interests" note (`coursesAreFallback`).
@@ -32,7 +32,7 @@ Priority only breaks ties. It never beats a better match.
 ### Admin screens
 - **Add course dialog and Edit details dialog:** a **Priority** number field (helper: "1 is shown first. Only decides between courses that match a learner equally. Leave 50 if unsure (shown last).").
 - **Interest chips**, rewritten helper text: "Pick 1 to 3 interests this course suits. A learner whose top interests match sees this course in their career report; their strongest interest counts most. A course with no interest is never suggested. Required to publish."
-- Live line under the chips, from the first ticked chip: "Shown first to learners whose strongest interest is <Name>." The number badges mean the **order you picked**, not points: say that in the helper ("order you tick them does not change the score").
+- Live line under the chips: "Best match for learners whose top interest is <1st tick>. Also suggested, lower down, to learners with <others> in their top three." Plus a "How is this chosen?" box (details) with the rule and one worked example (13 vs 9). The number badges mean the **order you picked**, not points: say that in the helper ("tick the best-fit interest first: it counts most for the course").
 - Publish button: shows the `no_interest_tags` message in plain words (add to `course-errors.ts`).
 - The course admin page shows the warning above (the list is unchanged).
 
@@ -45,7 +45,7 @@ Priority only breaks ties. It never beats a better match.
 | Fewer than 3 courses exist | Show what exists |
 | Admin sets priority 0, 51 or a decimal | Refused (`bad_priority`) |
 | A draft course | Never suggested (unchanged) |
-| Max score | 3 tags can reach 6 points, 2 tags 5. Accepted: more tags = more reach. Revisit if the client objects. |
+| Max score | 3 tags can reach 14 (3x3 + 2x2 + 1x1). Accepted: more tags = more reach. Revisit if the client objects. |
 
 ## Tests
 - **Unit (`suggestions.test.ts`):** priority breaks an equal-points tie; priority never beats more points; fallback follows priority; newer-then-slug final tie; samples after real courses on ties; no use of `learners`.

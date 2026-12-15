@@ -20,6 +20,8 @@ export type RankableCourse = {
 
 /** Points for a course tag that matches the learner's 1st, 2nd and 3rd interest. */
 const RANK_POINTS = [3, 2, 1] as const;
+/** Weight of a course's tag by its position: the admin's 1st tag counts most, then 2nd, then 3rd. */
+const TAG_WEIGHTS = [3, 2, 1] as const;
 
 const slim = ({ slug, title, tagline }: RankableCourse): CourseSuggestion => ({ slug, title, tagline });
 
@@ -29,7 +31,8 @@ const byPriority = (a: RankableCourse, b: RankableCourse) =>
 
 /**
  * Courses that suit the learner's top interests, best match first. `types` is the Holland code in rank order. A course
- * scores points for each of its tags found in the code, by the LEARNER's rank (3, 2, 1); the points add up. Ties go to
+ * scores, for each of its tags found in the code, the LEARNER's rank points (3, 2, 1) times the tag's weight on the
+ * course (3, 2, 1 by the admin's tick order, strongest first); the scores add up. Ties go to
  * the lower priority number, then the newer course. With no code (a flat profile) or no match, it falls back to the
  * first courses by priority and says so.
  */
@@ -39,9 +42,9 @@ export function rankCourses(
   limit = 3,
 ): { courses: CourseSuggestion[]; fallback: boolean } {
   const points = (course: RankableCourse) =>
-    course.riasecTypes.reduce((sum, type) => {
+    course.riasecTypes.reduce((sum, type, position) => {
       const rank = types.indexOf(type);
-      return rank === -1 ? sum : sum + (RANK_POINTS[rank] ?? 0);
+      return rank === -1 ? sum : sum + (RANK_POINTS[rank] ?? 0) * (TAG_WEIGHTS[position] ?? 1);
     }, 0);
   const ranked = candidates
     .map((course) => ({ course, points: points(course) }))

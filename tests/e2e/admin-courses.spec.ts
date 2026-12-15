@@ -61,9 +61,10 @@ test.describe("admin: add, edit, publish and unpublish a course", () => {
       for (const name of ["Enterprising", "Social", "Conventional"])
         await interests.getByRole("button", { name }).click();
       await expect(interests.getByRole("button", { name: /1\. Enterprising/ })).toHaveAttribute("aria-pressed", "true");
-      await expect(dialog.getByTestId("course-interests-preview")).toContainText(
-        "Enterprising or Social or Conventional",
-      );
+      await expect(dialog.getByTestId("course-interests-preview")).toContainText("top interest is Enterprising");
+      await expect(dialog.getByTestId("course-interests-preview")).toContainText("Social or Conventional");
+      await dialog.getByTestId("course-interests-help").getByText("How is this chosen?").click();
+      await expect(dialog.getByText("3×3 + 2×2 = 13")).toBeVisible();
       await interests.getByRole("button", { name: "Artistic" }).click(); // a fourth is ignored
       await expect(interests.getByRole("button", { name: "Artistic" })).toHaveAttribute("aria-pressed", "false");
 
