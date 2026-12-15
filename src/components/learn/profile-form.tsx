@@ -29,6 +29,10 @@ export function ProfileForm({ initial }: { initial: { name: string; email: strin
   const ids = useId();
   const [name, setName] = useState(initial.name);
   const [email, setEmail] = useState(initial.email ?? "");
+  // What is saved on the server right now. Save is on only when the form differs from it (the server trims, and keeps
+  // the email in lower case, so the comparison does the same).
+  const [base, setBase] = useState({ name: initial.name.trim(), email: (initial.email ?? "").trim().toLowerCase() });
+  const changed = name.trim() !== base.name || email.trim().toLowerCase() !== base.email;
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<{ field: "name" | "email" | "form"; message: string; blocked: boolean } | null>(
     null,
@@ -45,6 +49,7 @@ export function ProfileForm({ initial }: { initial: { name: string; email: strin
       if (result.ok) {
         setName(result.name);
         setEmail(result.email ?? "");
+        setBase({ name: result.name, email: result.email ?? "" });
         setSaved(true);
         router.refresh(); // the menu in the header shows the new name
       } else {
@@ -67,6 +72,10 @@ export function ProfileForm({ initial }: { initial: { name: string; email: strin
       className="flex w-full flex-col gap-5 rounded-[20px] border border-line bg-white p-5.5 shadow-soft sm:p-7"
       data-testid="profile-form"
     >
+      <div>
+        <h2 className="font-display text-2xl font-normal text-ink">Your details</h2>
+        <p className="mt-1 text-sm text-muted">Used on your receipts and when we greet you.</p>
+      </div>
       <div>
         <label htmlFor={`${ids}-name`} className={labelText}>
           Name
@@ -141,7 +150,7 @@ export function ProfileForm({ initial }: { initial: { name: string; email: strin
           Saved.
         </p>
       )}
-      <Button type="submit" disabled={pending} className="self-start">
+      <Button type="submit" disabled={pending || !changed} className="self-start" data-testid="profile-save">
         {pending ? "Saving…" : "Save changes"}
       </Button>
     </form>

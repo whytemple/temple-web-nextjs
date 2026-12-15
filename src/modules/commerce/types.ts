@@ -58,6 +58,7 @@ export const COUPON_RULE_ERRORS = [
   "unknown_product", // limited to a course or bundle that does not exist
   "ends_in_past", // the end date has already passed
   "bad_max_uses", // max uses below 1
+  "max_uses_below_used", // an edit set max uses under the number of times it was already used
 ] as const;
 export type CouponRuleError = (typeof COUPON_RULE_ERRORS)[number];
 

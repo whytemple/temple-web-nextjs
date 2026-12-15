@@ -344,3 +344,23 @@ export async function findUserIdByWatermarkId(code: string): Promise<string | nu
   const [row] = await db.select({ id: authUser.id }).from(authUser).where(eq(authUser.watermarkId, code));
   return row?.id ?? null;
 }
+
+/** The stored profile picture key (the `image` column), or null. */
+export async function findImageKey(userId: string): Promise<string | null> {
+  const [row] = await db.select({ image: authUser.image }).from(authUser).where(eq(authUser.id, userId));
+  return row?.image ?? null;
+}
+
+/** Sets (or clears, with null) the profile picture key. */
+export async function setImageKey(userId: string, key: string | null): Promise<void> {
+  await db.update(authUser).set({ image: key, updatedAt: new Date() }).where(eq(authUser.id, userId));
+}
+
+/** When the account was made and its picture key, for the profile page. */
+export async function findProfileExtras(userId: string): Promise<{ image: string | null; createdAt: Date } | null> {
+  const [row] = await db
+    .select({ image: authUser.image, createdAt: authUser.createdAt })
+    .from(authUser)
+    .where(eq(authUser.id, userId));
+  return row ?? null;
+}

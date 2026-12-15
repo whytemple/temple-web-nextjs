@@ -54,6 +54,12 @@ describe("profile (E11-S3)", () => {
   });
 
   it("gives an empty profile for an unknown user", async () => {
-    expect(await getProfileForEdit("nobody")).toEqual({ name: "", email: null, phoneMasked: "" });
+    expect(await getProfileForEdit("nobody")).toEqual({
+      name: "",
+      email: null,
+      phoneMasked: "",
+      avatarUrl: null,
+      joinedAt: null,
+    });
   });
 });

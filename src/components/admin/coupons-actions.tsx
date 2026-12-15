@@ -3,7 +3,12 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/format";
-import { createCouponAction, setCouponActiveAction } from "@/modules/commerce/actions";
+import { Modal } from "@/components/ui/modal";
+import { darkButton, lightButton } from "./offer-actions";
+import { ToggleSwitch } from "./toggle-switch";
+import { createCouponAction, setCouponActiveAction, updateCouponAction } from "@/modules/commerce/actions";
+import { lastIstDate } from "@/modules/commerce/offers";
+import type { CouponView } from "@/modules/commerce/service";
 import type { CommerceErrorCode, CouponRuleError } from "@/modules/commerce/types";
 
 // The two interactive bits of the admin coupons page. The page itself is a server component.
@@ -16,6 +21,7 @@ const RULE_MESSAGES: Record<CouponRuleError, string> = {
   unknown_product: "That course or bundle doesn't exist.",
   ends_in_past: "The last day must be today or later.",
   bad_max_uses: "Max uses must be at least 1, or left empty.",
+  max_uses_below_used: "Max uses cannot be lower than the number of times the coupon was already used.",
 };
 const CODE_MESSAGES: Partial<Record<CommerceErrorCode, string>> = {
   duplicate_code: "A coupon with this code already exists.",
@@ -227,12 +233,7 @@ export function CouponActiveToggle({
           This coupon is in the top bar. Switching it off hides the bar.
         </p>
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            disabled={pending}
-            onClick={() => void toggle()}
-            className="inline-flex min-h-11 items-center rounded-full bg-brand-700 px-4 text-xs font-bold text-white transition-colors hover:bg-brand-800 disabled:opacity-45"
-          >
+          <button type="button" disabled={pending} onClick={() => void toggle()} className={darkButton}>
             Switch off
           </button>
           <button
@@ -240,7 +241,7 @@ export function CouponActiveToggle({
             type="button"
             disabled={pending}
             onClick={() => setConfirming(false)}
-            className="inline-flex min-h-11 items-center rounded-full bg-white px-4 text-xs font-bold text-slate-700 ring-1 ring-slate-200 transition-colors hover:bg-slate-50"
+            className={lightButton}
           >
             Keep it on
           </button>
@@ -251,27 +252,215 @@ export function CouponActiveToggle({
 
   return (
     <div className="flex flex-col items-start gap-1">
-      <button
-        type="button"
-        role="switch"
-        aria-checked={active}
-        aria-label={`${code} active`}
-        data-testid="coupon-active"
+      <ToggleSwitch
+        checked={active}
+        onToggle={() => (active && inBar ? setConfirming(true) : void toggle())}
+        onLabel="Active"
+        offLabel="Off"
+        label={`${code} active`}
         disabled={pending}
-        onClick={() => (active && inBar ? setConfirming(true) : void toggle())}
-        className={cn(
-          "inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-xs font-bold ring-1 transition-colors disabled:opacity-45",
-          active ? "bg-success-50 text-success ring-success/30" : "bg-slate-100 text-slate-700 ring-slate-200",
-        )}
-      >
-        <span aria-hidden className={cn("size-2 rounded-full", active ? "bg-success" : "bg-slate-400")} />
-        {active ? "Active" : "Off"}
-      </button>
+        testId="coupon-active"
+      />
       {error && (
         <p role="alert" className="text-xs font-medium text-danger">
           Could not change it. Try again.
         </p>
       )}
     </div>
+  );
+}
+
+/**
+ * "Edit" on a coupon card: a dialog with the same fields as the create form, filled with what is saved. The code stays
+ * fixed (it is printed and shared). An expired coupon opens with the last day empty and a note: pick a new day and
+ * saving brings it back to life, so the admin never has to create the same code again.
+ */
+export function EditCouponButton({
+  coupon,
+  products,
+  expired,
+}: {
+  coupon: CouponView;
+  products: ProductOption[];
+  expired: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        data-testid="coupon-edit"
+        aria-label={`${expired ? "Extend or edit" : "Edit"} coupon ${coupon.code}`}
+        onClick={() => setOpen(true)}
+        className={expired ? darkButton : lightButton}
+      >
+        {expired ? "Extend / edit" : "Edit"}
+      </button>
+      <Modal open={open} onClose={() => setOpen(false)} label={`Edit coupon ${coupon.code}`} size="md">
+        {open && (
+          <EditCouponForm coupon={coupon} products={products} expired={expired} onClose={() => setOpen(false)} />
+        )}
+      </Modal>
+    </>
+  );
+}
+
+function EditCouponForm({
+  coupon,
+  products,
+  expired,
+  onClose,
+}: {
+  coupon: CouponView;
+  products: ProductOption[];
+  expired: boolean;
+  onClose: () => void;
+}) {
+  const router = useRouter();
+  const [kind, setKind] = useState<"percent" | "fixed">(coupon.kind);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const product = coupon.productKind ? `${coupon.productKind}:${coupon.productSlug}` : "";
+  // An expired coupon asks for a new last day; a live one keeps its day.
+  const endsOn = expired ? "" : lastIstDate(new Date(coupon.endsAt));
+
+  async function submit(form: HTMLFormElement) {
+    const data = new FormData(form);
+    const maxUses = String(data.get("maxUses") ?? "").trim();
+    setPending(true);
+    setError(null);
+    try {
+      const result = await updateCouponAction({
+        couponId: coupon.id,
+        kind,
+        value: Number(data.get("value")),
+        product: String(data.get("product") ?? ""),
+        endsOn: String(data.get("endsOn") ?? ""),
+        maxUses: maxUses === "" ? null : Number(maxUses),
+        oncePerLearner: data.get("oncePerLearner") === "on",
+      });
+      if (result.ok) {
+        router.refresh();
+        onClose();
+      } else {
+        const reason = result.reason as CouponRuleError | undefined;
+        setError((reason && RULE_MESSAGES[reason]) ?? CODE_MESSAGES[result.code] ?? GENERIC);
+      }
+    } catch {
+      setError(GENERIC);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <form
+      data-testid="coupon-edit-form"
+      className="grid gap-4 p-5 sm:grid-cols-2 sm:p-6"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit(e.currentTarget);
+      }}
+    >
+      <div className="sm:col-span-2">
+        <h2 className="font-display text-2xl font-normal text-ink">
+          Edit coupon <span className="font-mono text-brand-600">{coupon.code}</span>
+        </h2>
+        <p className="mt-1 text-sm text-slate-600">
+          {expired
+            ? "This coupon has expired. Pick a new last day to bring it back; the code stays the same."
+            : "The code stays the same. Changes apply to the next checkout."}
+        </p>
+      </div>
+      <fieldset>
+        <legend className={labelText}>Discount</legend>
+        <div className="flex gap-2">
+          <select
+            aria-label="Discount type"
+            value={kind}
+            onChange={(e) => setKind(e.target.value === "fixed" ? "fixed" : "percent")}
+            className={cn(fieldLook, "shrink-0")}
+          >
+            <option value="percent">%</option>
+            <option value="fixed">₹</option>
+          </select>
+          <input
+            name="value"
+            type="number"
+            required
+            min={1}
+            max={kind === "percent" ? 90 : undefined}
+            step={1}
+            inputMode="numeric"
+            defaultValue={coupon.kind === "fixed" ? coupon.value / 100 : coupon.value}
+            aria-label={kind === "percent" ? "Percent off" : "Rupees off"}
+            className={cn(field, "flex-1")}
+          />
+        </div>
+      </fieldset>
+      <label>
+        <span className={labelText}>Last day (India time)</span>
+        <input
+          name="endsOn"
+          type="date"
+          required
+          min={todayIst()}
+          defaultValue={endsOn}
+          data-autofocus={expired ? "" : undefined}
+          className={field}
+        />
+      </label>
+      <label className="sm:col-span-2">
+        <span className={labelText}>Works on</span>
+        <select name="product" defaultValue={product} className={field}>
+          <option value="">Any course or bundle</option>
+          {products.map((p) => (
+            <option key={p.value} value={p.value}>
+              {p.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        <span className={labelText}>Max uses (optional)</span>
+        <input
+          name="maxUses"
+          type="number"
+          min={Math.max(coupon.usedCount, 1)}
+          step={1}
+          inputMode="numeric"
+          defaultValue={coupon.maxUses ?? ""}
+          placeholder="No limit"
+          className={field}
+        />
+        <span className="mt-1.5 block text-[13px] text-slate-600">Used so far: {coupon.usedCount}</span>
+      </label>
+      <label className="flex min-h-11 cursor-pointer items-start gap-3 self-start sm:pt-6">
+        <input
+          type="checkbox"
+          name="oncePerLearner"
+          defaultChecked={coupon.oncePerLearner}
+          className="mt-1 size-4 shrink-0 accent-brand-600"
+        />
+        <span className="block text-sm font-bold text-ink">Once per person</span>
+      </label>
+      {error && (
+        <p role="alert" data-testid="coupon-edit-message" className="text-sm font-medium text-danger sm:col-span-2">
+          {error}
+        </p>
+      )}
+      <div className="flex flex-wrap justify-end gap-2 sm:col-span-2">
+        <button type="button" onClick={onClose} className={lightButton}>
+          Cancel
+        </button>
+        <button
+          type="submit"
+          disabled={pending}
+          className="inline-flex min-h-11 items-center rounded-full bg-brand-700 px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-800 disabled:opacity-45"
+        >
+          {pending ? "Saving…" : expired ? "Save and reactivate" : "Save changes"}
+        </button>
+      </div>
+    </form>
   );
 }

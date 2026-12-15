@@ -40,10 +40,10 @@ export type VisitorView = { userId: string; isGuest: boolean; name: string };
 export type SendOtpOk = { resendAfterSec: number; expiresInSec: number };
 export type VerifyOtpOk = { isNewUser: boolean; next: string };
 
-/** One row of the admin users list. Phone is masked; the raw number never leaves the auth module. */
+/** One row of the admin users list. `phone` is the full number: only `listUsersForAdmin` (admin-checked) returns it. */
 export type AdminUserRow = {
   id: string;
-  phoneMasked: string;
+  phone: string; // PII. E.164, empty when the account has no phone
   name: string; // empty until the learner gives it in the chat
   role: Role;
   joinedAt: string; // ISO date

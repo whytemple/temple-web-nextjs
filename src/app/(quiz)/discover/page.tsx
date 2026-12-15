@@ -9,6 +9,7 @@ import { GuestStart } from "@/components/discover/guest-start";
 import { env } from "@/lib/env";
 import { getVisitor } from "@/modules/auth/service";
 import { StopCooldown } from "@/components/discover/status-screens";
+import { reportBuildMsLeft } from "@/modules/chat/finishing";
 import {
   getLatestResult,
   getResumeOffer,
@@ -62,6 +63,7 @@ async function Discover() {
         attemptId={latest.attemptId}
         initial={{ kind: "done", progress: { answered: 0, total: 0, stages: [], finishLabel: "" } }}
         finished={latest}
+        building={reportBuildMsLeft(latest.completedAt, new Date())}
       />
     );
   }

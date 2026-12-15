@@ -14,6 +14,7 @@ import {
   type OfferBarRuleError,
   type OfferBarSettings,
 } from "@/modules/commerce/types";
+import { ToggleSwitch } from "./toggle-switch";
 
 // "Top bar" (D108): the admin picks the coupon the strip above every page advertises and writes its two texts, with a
 // live preview at phone width. The server checks everything again; this form only helps the admin get it right.
@@ -190,24 +191,15 @@ export function OfferBarForm({ bar, coupons }: { bar: OfferBarSettings | null; c
             </p>
             <p className="text-sm text-slate-600">Off keeps your text and coupon for later.</p>
           </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={enabled}
-            aria-labelledby={`${ids}-switch`}
-            data-testid="offer-bar-enabled"
-            onClick={() => {
+          <ToggleSwitch
+            checked={enabled}
+            onToggle={() => {
               setEnabled(!enabled);
               change("coupon");
             }}
-            className={cn(
-              "inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-bold ring-1 transition-colors",
-              enabled ? "bg-success-50 text-success ring-success/30" : "bg-slate-100 text-slate-700 ring-slate-200",
-            )}
-          >
-            <span aria-hidden className={cn("size-2 rounded-full", enabled ? "bg-success" : "bg-slate-400")} />
-            {enabled ? "On" : "Off"}
-          </button>
+            labelledBy={`${ids}-switch`}
+            testId="offer-bar-enabled"
+          />
         </div>
 
         <div>

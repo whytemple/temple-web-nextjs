@@ -2,40 +2,16 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import type { LucideIcon } from "lucide-react";
-import { Brain, ChartColumn, Code, Landmark, Leaf, Megaphone, MessageCircle, PenTool, Play } from "lucide-react";
+import { Play } from "lucide-react";
 import { ProgressBar } from "@/components/ui/misc";
-import { getCourse, type CourseCategory } from "@/modules/catalog/courses";
+import { getCourse } from "@/modules/catalog/courses";
 import type { CourseSummary } from "@/modules/catalog/types";
 import { cn, formatHours, formatPrice } from "@/lib/format";
 import { useAppState } from "@/lib/store";
+import { bandTone, categoryIcon } from "./category-style";
 import { InstructorByline } from "./instructor-byline";
 import { LazyCheckoutModal } from "./lazy-checkout-modal";
 import { useSamplesForSale } from "./sales-context";
-
-/** Pastel band colour per category (V5 course card). Tokens only. */
-const bandTone: Record<CourseCategory, string> = {
-  Data: "bg-brand-100",
-  Design: "bg-sun-200",
-  Technology: "bg-brand-50",
-  Business: "bg-sun-100",
-  Marketing: "bg-sun-200",
-  Finance: "bg-brand-100",
-  Communication: "bg-brand-50",
-  Sustainability: "bg-sun-100",
-};
-
-/** A real course has no icon of its own: it takes one from its category. A sample course keeps its own (courses.ts). */
-const categoryIcon: Record<CourseCategory, LucideIcon> = {
-  Data: ChartColumn,
-  Design: PenTool,
-  Technology: Code,
-  Business: Brain,
-  Marketing: Megaphone,
-  Finance: Landmark,
-  Communication: MessageCircle,
-  Sustainability: Leaf,
-};
 
 /**
  * A course card. The whole card opens the course page; "Buy now" opens the checkout (order step) right here instead.

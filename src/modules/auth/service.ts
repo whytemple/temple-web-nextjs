@@ -8,12 +8,14 @@ import { env } from "@/lib/env";
 import { maskPhone, normalizePhone } from "@/lib/phone";
 import { USERS_PAGE_SIZE, pageCount, type UserFilters } from "./admin-users";
 import { GUEST_TTL_DAYS } from "./limits";
+import { avatarUrlFor } from "./avatar";
 import { phoneMatchKey } from "./phone-key";
 import {
   deleteGuestUsers,
   findGuestsCreatedBefore,
   findLinkedGuestIds,
   findBuyerContact,
+  findProfileExtras,
   findNamesByUserIds,
   findContactEmailByUserId,
   setProfile,
@@ -132,7 +134,8 @@ export async function updateProfileName(userId: string, name: string): Promise<A
 
 /**
  * Admin users list: a page of users plus the stat numbers. Checks the admin role itself (the admin layout
- * guard does not cover other callers). Phones are masked here, so callers never receive a raw number.
+ * guard does not cover other callers). Admins see the full phone number (D116): they support learners by phone and
+ * need to tell accounts apart. Every other reader gets the masked one.
  */
 export async function listUsersForAdmin(filters: UserFilters): Promise<AdminUsersView> {
   await requireAdmin("/admin/users");
@@ -143,7 +146,7 @@ export async function listUsersForAdmin(filters: UserFilters): Promise<AdminUser
   return {
     rows: rows.map((row) => ({
       id: row.id,
-      phoneMasked: row.phoneNumber ? maskPhone(row.phoneNumber) : "",
+      phone: row.phoneNumber ?? "",
       name: row.name,
       role: row.role === "admin" ? "admin" : "learner",
       joinedAt: row.createdAt.toISOString(),
@@ -289,15 +292,30 @@ export async function updateBuyerContact(
   return { ok: true };
 }
 
-export type ProfileView = { name: string; email: string | null; phoneMasked: string };
+export type ProfileView = {
+  name: string;
+  email: string | null;
+  phoneMasked: string;
+  /** A short-lived link to the profile picture, or null (the page then draws the initials). */
+  avatarUrl: string | null;
+  /** When the account was made (ISO date). */
+  joinedAt: string | null;
+};
 
-/** What the profile page shows (E11-S3): name, contact email and the MASKED phone (the raw number never leaves auth). */
+export { completeAvatarUpload, removeAvatar, startAvatarUpload, type AvatarResult } from "./avatar";
+
+/**
+ * What the profile page shows (E11-S3): name, contact email, the MASKED phone (the raw number never leaves auth), the
+ * picture link and the join date.
+ */
 export async function getProfileForEdit(userId: string): Promise<ProfileView> {
-  const contact = await findBuyerContact(userId);
+  const [contact, extras] = await Promise.all([findBuyerContact(userId), findProfileExtras(userId)]);
   return {
     name: contact?.name ?? "",
     email: contact?.email ?? null,
     phoneMasked: contact?.phone ? maskPhone(contact.phone) : "",
+    avatarUrl: await avatarUrlFor(extras?.image ?? null),
+    joinedAt: extras?.createdAt.toISOString() ?? null,
   };
 }
 

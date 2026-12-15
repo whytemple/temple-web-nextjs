@@ -1,6 +1,6 @@
 import { cn, formatPaise } from "@/lib/format";
 import type { CouponView } from "@/modules/commerce/service";
-import { CouponActiveToggle, CreateCouponForm, type ProductOption } from "./coupons-actions";
+import { CouponActiveToggle, CreateCouponForm, EditCouponButton, type ProductOption } from "./coupons-actions";
 import { CouponsTabs } from "./coupons-tabs";
 
 // The admin coupons page (D84, D99). Server-rendered; the create form and the on/off switch are the only client bits.
@@ -102,7 +102,10 @@ export function CouponsView({
                     )}
                   </Fact>
                 </dl>
-                <CouponActiveToggle couponId={c.id} active={c.active} code={c.code} inBar={inBar} />
+                <div className="flex flex-wrap items-center gap-2">
+                  <CouponActiveToggle couponId={c.id} active={c.active} code={c.code} inBar={inBar} />
+                  <EditCouponButton coupon={c} products={products} expired={expired} />
+                </div>
               </article>
             );
           })

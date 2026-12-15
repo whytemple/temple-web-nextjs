@@ -287,7 +287,7 @@ describe("admin users list", () => {
     await expect(listUsersForAdmin(filters())).rejects.toMatchObject({ digest: expect.stringContaining(";/;") });
   });
 
-  it("lists users newest first with masked phones and the stat numbers", async () => {
+  it("lists users newest first with full phones (admin only) and the stat numbers", async () => {
     await loginAs("9876500001");
     await loginAs(LEARNER);
     const { userId } = (await getSession())!;
@@ -295,12 +295,12 @@ describe("admin users list", () => {
     await loginAs("9000000001"); // the admin, logged in last
 
     const view = await listUsersForAdmin(filters());
-    expect(view.rows.map((r) => r.phoneMasked)).toEqual(["+91******0001", "+91******3210", "+91******0001"]);
+    expect(view.rows.map((r) => r.phone)).toEqual(["+919000000001", "+919876543210", "+919876500001"]);
     expect(view.rows[0]).toMatchObject({ role: "admin" });
     expect(view.stats).toEqual({ total: 3, admins: 1, named: 1, newThisWeek: 3 });
     expect(view).toMatchObject({ total: 3, page: 1, pageCount: 1 });
-    // the raw numbers never leave the module
-    expect(JSON.stringify(view)).not.toMatch(/\+91(987|900)\d{7}/);
+    // Admins see the full number (D116), but never the login's placeholder email. Everyone else still gets only the
+    // masked number: see "never exposes the raw phone in the session view" above.
     expect(JSON.stringify(view)).not.toContain("phone.invalid");
   });
 
