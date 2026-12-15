@@ -38,6 +38,22 @@ const field =
 
 const ORDER = ["title", "slug", "tagline", "category", "level", "price", "instructorName", "priority"] as const;
 
+const EXAMPLE_LEARNER = ["E", "I", "A"] as const;
+const EXAMPLE_MAX = 14;
+const EXAMPLE_COURSES = [
+  { name: "Course A", tags: ["E", "I"] as const, sum: "3\u00d73 + 2\u00d72 = 13", score: 13, place: 1 },
+  { name: "Course B", tags: ["A", "E"] as const, sum: "1\u00d73 + 3\u00d72 = 9", score: 9, place: 2 },
+];
+
+function ExampleChip({ label, points }: { label: string; points: number }) {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full border border-line-strong bg-white py-0.5 pr-1 pl-2 font-semibold text-ink">
+      {label}
+      <span className="min-w-4 rounded-full bg-brand-600 px-1 text-center text-white">{points}</span>
+    </span>
+  );
+}
+
 export function CourseDialog({
   open,
   onClose,
@@ -358,15 +374,67 @@ function CourseForm({ course, onClose }: { course?: CourseSummary; onClose: () =
           })}
         </div>
         <p id={id("types-hint")} className="text-xs text-muted">
-          Pick 1 to {MAX_RIASEC_TYPES} interests this course suits. A learner whose top interests match sees this course
-          in their career report, and their strongest interest counts most. The order you tick them does not change the
-          score. A course with no interest is never suggested.
+          Pick 1 to {MAX_RIASEC_TYPES} interests this course suits. Tick the best fit first: it counts most. A course
+          with no interest is never suggested.
         </p>
         <p className="text-xs font-medium text-ink" data-testid="course-interests-preview">
           {types.length === 0
             ? "Not suggested to any learner yet."
-            : `Suggested to learners whose strongest interest is ${types.map((t) => RIASEC_LABELS[t]).join(" or ")}, and to those who have it second or third.`}
+            : `Best match for learners whose top interest is ${RIASEC_LABELS[types[0]!]}.${
+                types.length > 1
+                  ? ` Also suggested, lower down, to learners with ${types
+                      .slice(1)
+                      .map((t) => RIASEC_LABELS[t])
+                      .join(" or ")} in their top three.`
+                  : ""
+              }`}
         </p>
+        <details
+          className="rounded-lg border border-line bg-white px-3 py-2 text-xs text-muted"
+          data-testid="course-interests-help"
+        >
+          <summary className="cursor-pointer font-semibold text-ink">How is this chosen? See an example</summary>
+          <div className="mt-3 flex flex-col gap-3" data-testid="course-interests-example">
+            <div className="flex flex-col gap-1.5">
+              <span className="font-semibold text-ink">Learner&apos;s top interests (3, 2, 1 points)</span>
+              <div className="flex flex-wrap gap-1.5">
+                {EXAMPLE_LEARNER.map((t, i) => (
+                  <ExampleChip key={t} label={RIASEC_LABELS[t]} points={3 - i} />
+                ))}
+              </div>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <span className="font-semibold text-ink">Course ticks (3, 2, 1) × learner points</span>
+              {EXAMPLE_COURSES.map((c) => (
+                <div key={c.name} className="flex flex-col gap-1.5 rounded-md bg-mist p-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-semibold text-ink">{c.name}</span>
+                    {c.tags.map((t, i) => (
+                      <ExampleChip key={t} label={RIASEC_LABELS[t]} points={3 - i} />
+                    ))}
+                    <span className="ml-auto font-semibold text-ink">Shown {c.place === 1 ? "1st" : "2nd"}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-line-strong">
+                      <div
+                        className={cn("h-full rounded-full", c.place === 1 ? "bg-brand-600" : "bg-brand-600/50")}
+                        style={{ width: `${(c.score / EXAMPLE_MAX) * 100}%` }}
+                      />
+                    </div>
+                    <span className="w-32 text-right font-semibold text-ink">{c.sum}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <p
+              className="rounded-md border border-sun-400 bg-sun-100 px-3 py-2 font-semibold text-ink"
+              data-testid="course-interests-tie"
+            >
+              Same score (<span className="text-sm">13 = 13</span>)? The course with the lower Priority number is shown
+              first.
+            </p>
+          </div>
+        </details>
         {shown.riasecTypes && (
           <p role="alert" className="text-sm font-medium text-danger">
             {shown.riasecTypes}

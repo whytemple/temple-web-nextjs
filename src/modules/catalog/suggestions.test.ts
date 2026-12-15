@@ -21,17 +21,25 @@ describe("rankCourses", () => {
     expect(courses[0]!.slug).toBe("data-analytics-foundations"); // types I, C: 3 + 2 points
   });
 
-  it("scores by the learner's rank, not by the order the admin ticked the tags", () => {
-    const a = course("a", ["E", "S"], 9);
-    const b = course("b", ["S", "E"], 1);
-    // Both score 5 for an E, S learner whatever the tick order, so only priority decides.
-    expect(slugs(rankCourses([a, b], ["E", "S", "C"]))).toEqual(["b", "a"]);
-    expect(slugs(rankCourses([a, b], ["S", "E", "C"]))).toEqual(["b", "a"]);
+  it("a course whose first tag matches beats one that lists the same interest second (learner E, I, A)", () => {
+    const first = course("first-tag", ["E", "C"], 50, 1); // E first: 3 * 3 = 9
+    const second = course("second-tag", ["C", "E"], 50, 2); // E second: 3 * 2 = 6, newer but must lose
+    expect(slugs(rankCourses([second, first], ["E", "I", "A"]))).toEqual(["first-tag", "second-tag"]);
+    expect(slugs(rankCourses([first, second], ["E", "I", "A"]))).toEqual(["first-tag", "second-tag"]);
   });
 
-  it("more points beat a better priority (E, S, C learner: S, C, E = 6 beats E, S = 5)", () => {
-    const first = course("a-priority-1", ["E", "S"], 1);
-    const second = course("b-priority-50", ["S", "C", "E"], 50);
+  it("tag order beats priority; priority only breaks an exact tie", () => {
+    const a = course("a", ["E", "S"], 9); // learner E, S: 3*3 + 2*2 = 13
+    const b = course("b", ["S", "E"], 1); // 2*3 + 3*2 = 12
+    expect(slugs(rankCourses([a, b], ["E", "S", "C"]))).toEqual(["a", "b"]);
+    const c = course("c", ["I"], 9);
+    const d = course("d", ["I"], 1);
+    expect(slugs(rankCourses([c, d], ["I"]))).toEqual(["d", "c"]);
+  });
+
+  it("more points beat a better priority", () => {
+    const first = course("a-priority-1", ["E"], 1); // 3 * 3 = 9
+    const second = course("b-priority-50", ["E", "S", "C"], 50); // E 9 + S 2*2 + C 1*1 = 14
     expect(slugs(rankCourses([first, second], ["E", "S", "C"]))).toEqual(["b-priority-50", "a-priority-1"]);
   });
 
