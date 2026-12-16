@@ -524,8 +524,10 @@ export async function seedCompletedAttempt(nationalNumber: string, ageIndex = 0)
     if (score.status !== "ok")
       throw new Error(`seedCompletedAttempt: the chosen answers do not score (${score.status})`);
     const result = toResultRow(attemptId, set, score);
+    // Finished a minute ago, not just now: a quiz scored under 5 seconds ago shows the "building your report" screen
+    // and is sent on to the report (D118), so a test that opens /discover right away would never see the saved result.
     await client.query(
-      `update chat_attempts set status = 'completed', last_answer_at = now(), completed_at = now() where id = $1`,
+      `update chat_attempts set status = 'completed', last_answer_at = now(), completed_at = now() - interval '1 minute' where id = $1`,
       [attemptId],
     );
     await client.query(
