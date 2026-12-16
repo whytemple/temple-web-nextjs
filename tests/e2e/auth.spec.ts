@@ -192,8 +192,7 @@ test.describe("admin", () => {
 
     await expect(page.getByRole("heading", { name: "Users", level: 1 })).toBeVisible();
     await expect(page.getByRole("table")).toBeVisible();
-    await expect(page.getByRole("cell", { name: /^\+91\*+\d{4}$/ }).first()).toBeVisible(); // masked phone
-    await expect(page.getByText(/\+91[6-9]\d{9}/)).toHaveCount(0); // raw numbers never shown
+    await expect(page.getByRole("cell", { name: /^\+91[6-9]\d{9}$/ }).first()).toBeVisible(); // full phone for admins (D116)
     await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0); // no public navbar here
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
