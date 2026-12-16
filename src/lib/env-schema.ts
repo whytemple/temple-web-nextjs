@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalizePhone, parsePhoneList } from "./phone";
 
 /**
  * Pure env schema + parser (no side effects), so it can be unit-tested without real env vars.
@@ -19,6 +20,10 @@ const schema = z
     TURNSTILE_SECRET_KEY: z.string().min(1).optional(),
     // Comma-separated +91 numbers that get the admin role when they log in (D64 #9)
     ADMIN_PHONES: z.string().optional(),
+    // Reviewer login (D119, docs/specs/reviewer-login.md): ONE +91 number whose OTP is the fixed code below, so a payment
+    // gateway reviewer can log in while real SMS is not live. On only when both are set. Remove both once SMS works.
+    REVIEWER_PHONE: z.string().optional(),
+    REVIEWER_OTP: z.string().optional(),
 
     // D107: the key of the HMAC that locks an institution code to a student's mobile (offer_codes.phone_key). Required in
     // production. NOT AUTH_SECRET on purpose: that one may be rotated after a leak, while rotating THIS key breaks every
@@ -79,6 +84,20 @@ const schema = z
     QUEUE_PROVIDER: provider(["pgboss"], "pgboss"),
   })
   .superRefine((env, ctx) => {
+    const reviewerPhone = env.REVIEWER_PHONE?.trim();
+    const reviewerOtp = env.REVIEWER_OTP?.trim();
+    if (reviewerPhone || reviewerOtp) {
+      if (!reviewerPhone)
+        ctx.addIssue({ code: "custom", path: ["REVIEWER_PHONE"], message: "required when REVIEWER_OTP is set" });
+      else if (normalizePhone(reviewerPhone) !== reviewerPhone)
+        ctx.addIssue({ code: "custom", path: ["REVIEWER_PHONE"], message: "must be a +91 number like +919876543210" });
+      else if (parsePhoneList(env.ADMIN_PHONES).has(reviewerPhone))
+        ctx.addIssue({ code: "custom", path: ["REVIEWER_PHONE"], message: "must not be in ADMIN_PHONES" });
+      if (!reviewerOtp)
+        ctx.addIssue({ code: "custom", path: ["REVIEWER_OTP"], message: "required when REVIEWER_PHONE is set" });
+      else if (!/^\d{6}$/.test(reviewerOtp))
+        ctx.addIssue({ code: "custom", path: ["REVIEWER_OTP"], message: "must be exactly 6 digits" });
+    }
     if (env.VIDEO_PROVIDER === "s3") {
       if (!env.VIDEO_BUCKET)
         ctx.addIssue({ code: "custom", path: ["VIDEO_BUCKET"], message: "required when VIDEO_PROVIDER=s3" });
