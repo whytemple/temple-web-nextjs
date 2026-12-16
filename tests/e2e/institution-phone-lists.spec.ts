@@ -7,7 +7,7 @@ import { expect, test, type Page } from "../support/fixtures";
 import { getCourse } from "../../src/modules/catalog/courses";
 import { logInAsAdmin } from "../support/admin-e2e";
 import { enterCode, requestCode } from "../support/chat-e2e";
-import { createEmailAdmin, newLearnerPhone } from "../support/e2e";
+import { createEmailAdmin, latestOtp, newLearnerPhone } from "../support/e2e";
 import { buildXlsx } from "../support/xlsx";
 
 const COURSE = "sustainability-esg";
@@ -49,7 +49,7 @@ async function learnerOn(page: Page, phone: string) {
 test.describe("institution codes from a phone list", () => {
   test.describe.configure({ timeout: 240_000 });
 
-  test("an admin uploads a sheet; the listed student is offered their code and enrols free; others are refused", async ({
+  test("an admin uploads a sheet; the listed student gets their code applied and enrols free; others are refused", async ({
     page,
   }) => {
     const institution = `E2E List ${Date.now().toString(36)}`;
@@ -127,18 +127,53 @@ test.describe("institution codes from a phone list", () => {
     await expect(page.getByTestId("code-mobile").first()).toContainText("••••••");
     await noSideScroll(page);
 
-    // The listed student: their institution offer is suggested (never applied for them), then enrols free.
+    // The listed student (D115): their institution offer is applied for them, no tap. Remove switches it off for this
+    // checkout (the tap-to-apply card comes back); Apply puts it back, and they enrol free.
     const { learner, context } = await learnerOn(page, listed);
+    const applied = learner.getByTestId("offer-auto-applied");
+    await expect(applied).toContainText(`${institution} offer applied`, { timeout: 15_000 });
+    await expect(learner.getByTestId("checkout-total")).toHaveText("₹0");
+    await expect(learner.getByTestId("offer-suggestion")).toHaveCount(0);
+    await noSideScroll(learner);
+    await learner.getByRole("button", { name: "Remove", exact: true }).click();
     const suggestion = learner.getByTestId("offer-suggestion");
     await expect(suggestion).toHaveAttribute("data-source", "institution", { timeout: 15_000 });
     await expect(suggestion).toContainText(`${institution} offer: use ${code}`);
     await expect(learner.getByTestId("checkout-total")).toHaveText(`₹${course.price.toLocaleString("en-IN")}`);
-    await noSideScroll(learner);
+    await expect(applied).toHaveCount(0); // a tapped Apply is the learner's own choice, not "applied for you"
     await suggestion.getByRole("button").click();
     await expect(learner.getByTestId("checkout-total")).toHaveText("₹0");
     await learner.getByTestId("checkout-enrol-free").click();
     await expect(learner.getByTestId("checkout-success")).toBeVisible({ timeout: 20_000 });
     await context.close();
+
+    // A listed student who is logged out (D115): the number is proved inside the checkout popup. The offer is applied
+    // and they stop on the order step to see the new total: nothing is enrolled or charged in the same step.
+    const visitor = await page.context().browser()!.newContext({ viewport: page.viewportSize() });
+    const visit = await visitor.newPage();
+    await visit.goto(`/learn/${COURSE}`);
+    await openCheckout(visit);
+    const details = visit.getByTestId("checkout-buyer");
+    await details.getByLabel("Full name").fill("Meena Rao");
+    await details.getByLabel("Email").fill("meena@example.com");
+    await details.getByLabel("Mobile number").fill(third);
+    await expect(visit.getByTestId("offer-auto-applied")).toHaveCount(0); // nobody is known yet
+    await visit.waitForFunction(() => "turnstile" in window);
+    const codeInput = visit.getByLabel("6-digit code");
+    for (let attempt = 0; attempt < 5 && !(await codeInput.isVisible()); attempt++) {
+      await visit.getByTestId("checkout-continue").click();
+      await codeInput.waitFor({ state: "visible", timeout: 15_000 }).catch(() => visit.waitForTimeout(800));
+    }
+    await codeInput.fill(await latestOtp(third));
+    await expect(visit.getByTestId("checkout-notice")).toContainText(`Your ${institution} offer was applied`, {
+      timeout: 20_000,
+    });
+    await expect(visit.getByTestId("offer-auto-applied")).toBeVisible();
+    await expect(visit.getByTestId("checkout-total")).toHaveText("₹0");
+    await expect(visit.getByTestId("checkout-success")).toHaveCount(0);
+    await visit.getByTestId("checkout-enrol-free").click();
+    await expect(visit.getByTestId("checkout-success")).toBeVisible({ timeout: 20_000 });
+    await visitor.close();
 
     // Someone else with a listed student's (unused) code: refused, and told why. Nothing is used up.
     const other = await learnerOn(page, newLearnerPhone());

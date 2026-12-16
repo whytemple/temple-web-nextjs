@@ -6,12 +6,12 @@
 - **Builds on:** [institution-offers.md](institution-offers.md). Everything there still holds unless this file says otherwise.
 
 ## Goal
-When an institution gives us a sheet of its students' mobile numbers, an admin uploads it to an institution offer and every number gets its own code that **works only when the student is logged in with that number**. The student doesn't need to type anything: at checkout, logged in with a listed number, they see "DPS Indore offer: pay ₹X. Apply". A forwarded or sold code is useless to anyone else. The QR slips from D105 keep working, and one offer can have both kinds of codes.
+When an institution gives us a sheet of its students' mobile numbers, an admin uploads it to an institution offer and every number gets its own code that **works only when the student is logged in with that number**. The student doesn't need to type or tap anything: at checkout, logged in with a listed number, the code is **applied for them** ("DPS Indore offer applied") and they can remove it (D115, Dec 14; before that they tapped Apply). A forwarded or sold code is useless to anyone else. The QR slips from D105 keep working, and one offer can have both kinds of codes.
 
 ## Scope
 1. **Locked codes.** A new kind of code batch: "from a phone list". Each code in it is locked to one number. We store only a **keyed hash** of the number and its **last 4 digits**, never the full number.
 2. **Upload in the admin** (offer page, "Add students from a list"): an `.xlsx` or `.csv` file (or pasted numbers). The browser reads it and shows a preview (valid, invalid with row and reason, duplicates, already in this offer) before any code is made. Then: create the codes, download slips for the batch, and download a **number → code list once** (built in the browser from the file; we can't rebuild it later).
-3. **Checkout.** A locked code used by anyone else is refused (`code_not_yours`). A logged-in learner with a listed number sees their institution offer suggested (tap Apply; D84: never applied for them).
+3. **Checkout.** A locked code used by anyone else is refused (`code_not_yours`). A logged-in learner with a listed number gets their institution offer **applied automatically** (D115, amends D84), with a Remove button.
 4. **Admin support tools.** Search by a mobile number (hashed, then looked up; sent by POST, so the number is never in a URL, the browser history or a request log). Locked codes show `••••••3210`. Cancel one code (exists), plus **cancel every unused code in a batch** (a wrong list uploaded).
 5. **Mixed offers.** One offer may have plain batches (QR slips, D105) and list batches. "Once per student per offer" applies across both.
 6. **(Dec 3) An offer can be created with 0 codes** (number of students 0–2,000 at creation), ready for a list upload. "Generate more" stays 1–2,000.
@@ -73,7 +73,14 @@ New input `lockedToOther: boolean` = the code has a `phone_key` and it isn't the
 - Message for `code_not_yours`: "This code is linked to a different mobile number. Log in with the number you gave your institution."
 
 ### Suggestion at checkout
-`previewCheckout`, for a **logged-in learner with no code typed**, looks for their locked codes: same `phone_key`, not used, not cancelled, offer active and within its dates, offer covers this product, and the learner hasn't already used the offer. It prices each and suggests the **lowest total**. When the public coupon (D108 offer bar) is also suggested, the lower total wins, and a tie goes to the institution offer. Only one suggestion shows. A ₹0 total shows "Enrol for free" after Apply, as today.
+`previewCheckout`, for a **logged-in learner with no code typed**, looks for their locked codes: same `phone_key`, not used, not cancelled, offer active and within its dates, offer covers this product, and the learner hasn't already used the offer. It prices each and suggests the **lowest total**. When the public coupon (D108 offer bar) is also suggested, the lower total wins, and a tie goes to the institution offer. Only one suggestion shows. A ₹0 total shows "Enrol for free" once applied, as today.
+
+**(Dec 14, D115) Auto-apply.** The server is unchanged: the suggestion is still `offer: { source: "institution", … }`. The checkout (browser) applies it when `source === "institution"`:
+- **On open (logged in):** right after the first preview, once, it calls the same path as the Apply button. The coupon row then reads "Code X applied · Remove", with the line "{Institution} offer applied".
+- **After the OTP login in the popup:** the code is applied and the learner **stops on the order step** with "Your {institution} offer was applied. Please check the total." Payment or free enrolment never starts in the same step, so the learner sees the lower total first.
+- **Remove sticks** for that checkout: auto-apply does not run again, and the suggestion card (tap Apply) shows instead.
+- **Not auto-applied:** the offer bar coupon (D108), QR or typed plain codes (D105), and an institution code when the bar coupon is cheaper (the suggestion is then the coupon). These keep the tap-to-apply card.
+- If the code stops working between the preview and the apply, the usual coupon message shows and nothing is retried.
 
 ### Import (server)
 `importPhoneList(session, offerId, { numbers: string[], dryRun: boolean })`:
@@ -142,6 +149,10 @@ New input `lockedToOther: boolean` = the code has a `phone_key` and it isn't the
 | Formula-like cells (`=HYPERLINK(…)`) in the problem-rows CSV | `csvCell` prefixes them (existing rule) |
 | `PHONE_MATCH_KEY` missing in production | The app refuses to start (env schema) |
 | Learner has no phone (future email login, D65) | Never matches a locked code; plain codes still work |
+| **(D115)** Listed learner opens checkout, logged in | The code is applied without a tap; the price shows the offer |
+| **(D115)** Listed learner removes the applied code | Stays off for this checkout; the suggestion card shows with a manual Apply |
+| **(D115)** Listed student logs in through the checkout popup | Offer applied, stops on the order step with a notice; no payment starts until they tap Pay or Enrol |
+| **(D115)** The bar coupon is cheaper than the institution offer | Not auto-applied; the coupon is the one suggestion (tap Apply) |
 
 ## Verification (end to end)
 **Unit (vitest):**
@@ -157,7 +168,7 @@ New input `lockedToOther: boolean` = the code has a `phone_key` and it isn't the
 - Two concurrent imports of the same list → one set of codes. An ended offer refuses. A non-admin session is refused by every new function.
 - Search by number finds the code; `cancelUnusedInBatch` leaves used codes alone.
 
-**E2E (`tests/e2e/institution-phone-lists.spec.ts`, 375px and desktop):** an admin creates a Free offer with 0 codes, uploads an `.xlsx` (built in memory by `tests/support/xlsx.ts`, because the learner's number is random per run) (a header row, 3 valid numbers incl. the test learner's, 1 duplicate, 1 `9.87654E+09`, 1 landline), sees "3 new · 1 duplicate · 2 invalid", creates the codes, and downloads the number and code list. The test learner logs in, opens a course checkout, sees the institution suggestion, taps Apply, then **Enrol for free**, and owns the course. A second learner who types that code gets the "different mobile number" message. No sideways scroll.
+**E2E (`tests/e2e/institution-phone-lists.spec.ts`, 375px and desktop):** an admin creates a Free offer with 0 codes, uploads an `.xlsx` (built in memory by `tests/support/xlsx.ts`, because the learner's number is random per run) (a header row, 3 valid numbers incl. the test learner's, 1 duplicate, 1 `9.87654E+09`, 1 landline), sees "3 new · 1 duplicate · 2 invalid", creates the codes, and downloads the number and code list. The test learner logs in and opens a course checkout: the institution offer is **already applied** (D115, no tap). Remove brings back the tap-to-apply card, Apply puts it back, then **Enrol for free**, and they own the course. A listed student who is logged out proves their number in the popup, lands on the order step with the "offer was applied" notice (nothing enrolled yet), then enrols. A second learner who types that code gets the "different mobile number" message. No sideways scroll.
 
 **Commands:** `nvm use`, then `npm run db:generate && npm run db:migrate`, then `npm run lint && npm run typecheck && npm run test`, then `npx playwright test tests/e2e/institution-phone-lists.spec.ts`. `/security-review` before merge (payments change, PII).
 
