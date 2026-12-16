@@ -157,6 +157,10 @@ function CheckoutBody({
   const [appliedCode, setAppliedCode] = useState<string | null>(null);
   const [couponMessage, setCouponMessage] = useState<string | null>(null);
   const [applying, setApplying] = useState(false);
+  // D115: the learner's own phone-list code is applied for them. This names the institution while it is applied that
+  // way (null for a code the learner typed or tapped), and Remove switches the auto-apply off for this checkout.
+  const [autoInstitution, setAutoInstitution] = useState<string | null>(null);
+  const autoApplyDismissed = useRef(false);
   const [payError, setPayError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -186,6 +190,40 @@ function CheckoutBody({
     };
   }, []);
 
+  /**
+   * Asks the server for the price with a code and, if it works, shows it as applied. Returns whether it was applied.
+   * `institution` is set only when the checkout applies the learner's own list code for them (D115).
+   */
+  const applyCode = useCallback(
+    async (couponCode: string, institution: string | null = null): Promise<boolean> => {
+      setApplying(true);
+      setCouponMessage(null);
+      try {
+        const res = await previewCheckoutAction({ kind: product.kind, slug: product.slug, couponCode });
+        if (!alive.current) return false;
+        if (!res.ok) {
+          setCouponMessage(messageFor(res.code));
+          return false;
+        }
+        setPreview(res);
+        setAppliedCode(couponCode);
+        setCouponInput(couponCode);
+        setAutoInstitution(institution);
+        return true;
+      } catch {
+        if (alive.current) setCouponMessage(messageFor("unknown"));
+        return false;
+      } finally {
+        if (alive.current) setApplying(false);
+      }
+    },
+    [product.kind, product.slug],
+  );
+
+  /** The suggestion to apply for the learner: only their own phone-list code (D115), never the offer bar's coupon. */
+  const ownListOffer = (offer: Offer | null) =>
+    offer?.source === "institution" && !autoApplyDismissed.current ? offer : null;
+
   /** Reads the price, ownership and buyer, and fills the fields with what the profile has. No coupon: a fresh start. */
   const load = useCallback(
     () =>
@@ -198,9 +236,12 @@ function CheckoutBody({
           setName((typed) => typed || (res.buyer?.name ?? ""));
           setEmail((typed) => typed || (res.buyer?.email ?? ""));
           setPhase({ step: "order" });
+          // D115: a learner whose own list code works here gets it applied, once; nothing is retried if it fails.
+          const own = res.ownedSlugs.length === 0 ? ownListOffer(res.offer) : null;
+          if (own) void applyCode(own.code, own.institution ?? "Your institution");
         })
         .catch(() => alive.current && setPhase({ step: "unavailable", message: messageFor("unknown") })),
-    [product.kind, product.slug],
+    [product.kind, product.slug, applyCode],
   );
 
   useEffect(() => {
@@ -237,25 +278,16 @@ function CheckoutBody({
     [succeed],
   );
 
+  /** The learner typed a code, or tapped Apply on a suggestion: nothing is applied for them here. */
   async function applyCoupon(couponCode = couponInput.trim()) {
     if (!couponCode) return;
-    setApplying(true);
-    setCouponMessage(null);
-    try {
-      const res = await previewCheckoutAction({ kind: product.kind, slug: product.slug, couponCode });
-      if (res.ok) {
-        setPreview(res);
-        setAppliedCode(couponCode);
-        setCouponInput(couponCode);
-      } else setCouponMessage(messageFor(res.code));
-    } catch {
-      setCouponMessage(messageFor("unknown"));
-    } finally {
-      setApplying(false);
-    }
+    await applyCode(couponCode);
   }
 
   async function removeCoupon() {
+    // D115: an auto-applied code stays off once removed (the suggestion card with a tap-to-apply button shows instead).
+    autoApplyDismissed.current = true;
+    setAutoInstitution(null);
     setAppliedCode(null);
     setCouponInput("");
     setCouponMessage(null);
@@ -357,6 +389,16 @@ function CheckoutBody({
       setEditing(false);
       // Stop on the order step when the learner should see something first: a course they own, or a new total.
       if (res.ownedSlugs.length > 0) return setPhase({ step: "order" });
+      // D115: they have just proved their number, so their own list code can apply now. Show the new total first: a
+      // charge (or a free enrolment) never starts in the same step. If it can't be applied, they still stop here.
+      const own = appliedCode ? null : ownListOffer(res.offer);
+      if (own) {
+        const institution = own.institution ?? "Your institution";
+        if (await applyCode(own.code, institution)) {
+          if (alive.current) setNotice(`Your ${institution} offer was applied. Please check the total.`);
+        }
+        return alive.current ? setPhase({ step: "order" }) : undefined;
+      }
       if (res.price.amountPaise !== before) {
         setNotice("Your total was updated. Please check it before paying.");
         return setPhase({ step: "order" });
@@ -714,18 +756,31 @@ function CheckoutBody({
         {/* Coupon (D84): a typed code, checked on the server. */}
         <div className="mt-4">
           {appliedCode ? (
-            <p className="flex items-center justify-between gap-3 text-sm text-body">
-              <span>
-                Code <strong className="text-ink">{appliedCode.trim().toUpperCase()}</strong> applied
-              </span>
-              <button
-                type="button"
-                onClick={() => void removeCoupon()}
-                className="min-h-11 cursor-pointer px-2 font-semibold text-brand-600 hover:text-brand-800"
-              >
-                Remove
-              </button>
-            </p>
+            <div>
+              <p className="flex items-center justify-between gap-3 text-sm text-body">
+                <span>
+                  Code <strong className="text-ink">{appliedCode.trim().toUpperCase()}</strong> applied
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void removeCoupon()}
+                  className="min-h-11 cursor-pointer px-2 font-semibold text-brand-600 hover:text-brand-800"
+                >
+                  Remove
+                </button>
+              </p>
+              {autoInstitution && (
+                <p
+                  data-testid="offer-auto-applied"
+                  className="flex items-center gap-2 text-[13px] leading-snug wrap-break-word text-success"
+                >
+                  <Tag className="size-4 shrink-0" aria-hidden />
+                  <span className="min-w-0">
+                    <strong>{autoInstitution}</strong> offer applied for your mobile number.
+                  </span>
+                </p>
+              )}
+            </div>
           ) : (
             <form
               className="flex gap-2"
@@ -755,9 +810,10 @@ function CheckoutBody({
               </Button>
             </form>
           )}
-          {/* One suggested code, offered but never applied for the learner (D84): the offer bar's coupon (D108) or the
-              learner's own institution code from a phone list (D107). Only sent when it works here. */}
-          {!appliedCode && preview.offer && (
+          {/* One suggested code, offered with a tap: the offer bar's coupon (D108), or the learner's own institution code
+              from a phone list (D107) after they removed it (D115 applies it for them otherwise). Only sent when it
+              works here. */}
+          {!appliedCode && !applying && preview.offer && (
             <div
               data-testid="offer-suggestion"
               data-source={preview.offer.source}
