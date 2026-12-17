@@ -22,8 +22,16 @@ import {
 import { SEND_FAILED, THROTTLED } from "./errors";
 import { normalizePhone } from "@/lib/phone";
 import { linkGuest, reserveSend, reserveWindow, SMS_TOTAL_KEY } from "./repo";
+import { isReviewerPhone, reviewerEnabled, reviewerStoredValue } from "./reviewer";
 import { roleForPhone } from "./roles";
 import { authAccount, authRateLimit, authSession, authUser, authVerification } from "./schema";
+
+// D119: say it on every boot while the fixed-code login is on, so it is never left on by mistake. No number in the log.
+if (reviewerEnabled() && process.env.NEXT_PHASE !== "phase-production-build") {
+  logger.warn(
+    "reviewer login is ON: one number accepts a fixed OTP (remove REVIEWER_PHONE and REVIEWER_OTP when done)",
+  );
+}
 
 export const auth = betterAuth({
   baseURL: env.APP_URL,
@@ -88,7 +96,21 @@ export const auth = betterAuth({
       phoneNumberValidator: (phone) => normalizePhone(phone) === phone,
       // Runs after the bot check. Records the send against the per-number limits, then delivers the code.
       // Awaited on purpose: if the SMS provider fails, the learner sees `send_failed` (D64).
-      sendOTP: async ({ phoneNumber: phone, code }) => {
+      sendOTP: async ({ phoneNumber: phone, code }, ctx) => {
+        // D119: the reviewer number gets a fixed code and no SMS, no daily budget and no per-number limit. The plugin has just
+        // stored a random code under this number; replace it with the fixed one, so its own verify, expiry and attempt
+        // count keep working. The bot check and the IP and device limits already ran before this hook.
+        if (isReviewerPhone(phone)) {
+          const adapter = ctx?.context.internalAdapter;
+          if (!adapter) throw APIError.from("INTERNAL_SERVER_ERROR", { code: SEND_FAILED, message: "send_failed" });
+          await adapter.deleteVerificationByIdentifier(phone);
+          await adapter.createVerificationValue({
+            identifier: phone,
+            value: reviewerStoredValue(),
+            expiresAt: new Date(Date.now() + OTP_EXPIRES_SEC * 1000),
+          });
+          return;
+        }
         // Spend cutoff first (D74): when the day's budget is used up, nobody gets a code, and the number's own count is not burned.
         const budget = await reserveWindow(SMS_TOTAL_KEY, smsDailyCap(env.NODE_ENV, env.SMS_DAILY_CAP), new Date());
         if (!budget.ok) {

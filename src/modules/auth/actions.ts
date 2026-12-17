@@ -35,6 +35,7 @@ import {
   reserveWindow,
   setUserRole,
 } from "./repo";
+import { isReviewerPhone } from "./reviewer";
 import { roleForPhone } from "./roles";
 import type { ActionResult, SendOtpOk, VerifyOtpOk } from "./types";
 
@@ -75,7 +76,9 @@ export async function sendOtp(input: unknown): Promise<ActionResult<SendOtpOk>> 
   if (!phone) return { ok: false, code: "invalid_phone" };
 
   // Cheap read-only check first: a rejected resend must not replace the code the learner already has.
-  const pre = await peekSend(phone, new Date());
+  // The reviewer number (D119) has no cooldown or lock: it must always be able to ask again.
+  const reviewer = isReviewerPhone(phone);
+  const pre = reviewer ? { ok: true as const } : await peekSend(phone, new Date());
   if (!pre.ok) return { ok: false, code: pre.code, retryAfterSec: pre.retryAfterSec };
 
   // One browser may ask for only so many codes a day (D74). Counted before the bot check: the counter belongs to the
@@ -122,7 +125,8 @@ export async function verifyOtp(input: unknown): Promise<ActionResult<VerifyOtpO
   const phone = normalizePhone(parsed.data.phone);
   if (!phone) return { ok: false, code: "invalid_phone" };
 
-  const pre = await peekSend(phone, new Date());
+  const reviewer = isReviewerPhone(phone);
+  const pre = reviewer ? { ok: true as const } : await peekSend(phone, new Date());
   if (!pre.ok && pre.code === "locked") return { ok: false, code: "locked", retryAfterSec: pre.retryAfterSec };
 
   const existingUserId = await findUserIdByPhone(phone);
@@ -146,6 +150,10 @@ export async function verifyOtp(input: unknown): Promise<ActionResult<VerifyOtpO
     }
     const failure = mapVerifyFailure(err.body as { code?: string } | undefined);
     let attempt = 1;
+    // D119: the reviewer is never locked. When the plugin has dropped the code after too many wrong tries, ask for a new one.
+    if (reviewer && (failure.code === "locked" || failure.code === "bad_code")) {
+      return { ok: false, ...(failure.code === "locked" ? mapVerifyFailure({ code: "OTP_EXPIRED" }) : failure) };
+    }
     if (failure.code === "bad_code") {
       attempt = await recordVerifyFail(phone);
       if (attempt >= OTP_MAX_ATTEMPTS) {

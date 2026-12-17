@@ -93,4 +93,21 @@ describe("parseEnv", () => {
   it("rejects a non-numeric chat timeout", () => {
     expect(() => parseEnv({ DATABASE_URL: "x", CHAT_INACTIVITY_MINUTES: "soon" })).toThrow(/CHAT_INACTIVITY_MINUTES/);
   });
+  it("reviewer login (D119): both or neither, a +91 number, 6 digits, never an admin", () => {
+    const base = { DATABASE_URL: "x" };
+    expect(parseEnv(base).REVIEWER_PHONE).toBeUndefined();
+    expect(() => parseEnv({ ...base, REVIEWER_PHONE: "+919999900001", REVIEWER_OTP: "123456" })).not.toThrow();
+    expect(() => parseEnv({ ...base, REVIEWER_PHONE: "+919999900001" })).toThrow(/REVIEWER_OTP/);
+    expect(() => parseEnv({ ...base, REVIEWER_OTP: "123456" })).toThrow(/REVIEWER_PHONE/);
+    expect(() => parseEnv({ ...base, REVIEWER_PHONE: "9999900001", REVIEWER_OTP: "123456" })).toThrow(/\+91 number/);
+    expect(() => parseEnv({ ...base, REVIEWER_PHONE: "+919999900001", REVIEWER_OTP: "12345" })).toThrow(/6 digits/);
+    expect(() =>
+      parseEnv({
+        ...base,
+        REVIEWER_PHONE: "+919999900001",
+        REVIEWER_OTP: "123456",
+        ADMIN_PHONES: "+919876543210,+919999900001",
+      }),
+    ).toThrow(/ADMIN_PHONES/);
+  });
 });
