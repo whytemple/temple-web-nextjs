@@ -106,3 +106,19 @@ Config `CHAT_INACTIVITY_MINUTES`, default 30. Client may tune it. (Decision D58.
 | **Deleting a buyer's account is blocked by their orders** (financial record). The account-deletion / data-privacy flow has to anonymise instead of delete | Owner + legal | Before launch | open |
 | **`catalog` and `commerce` import each other** (playback needs `hasAccess`, checkout needs product prices). It works because the calls happen at run time; no top-level code may use the other module. Consider moving `hasAccess` behind a small interface | Developers | Later | open |
 | **Hand-test list for this merge (not done):** the merged course card (fade and Sample badge on `/learn` and Home, Buy now popup on a sample course, "View course" on a real one), full checkout on a sample course with the fake gateway then opening its lesson video, a refund then the lesson locking again, admin Course access with a bought row | Owner | Before the next merge to `dev` | open |
+
+## Live sessions (D119, Dec 18, 2026)
+Spec: [specs/live-sessions.md](specs/live-sessions.md). The `P2-*` boards carry sample choices; these are the ones still open.
+| Item | Owner | Needed by | Status |
+|---|---|---|---|
+| **One-day phone test** of LiveKit (and IVS as the fallback) on 5–10 real phones: budget Android on 4G, iPhone Safari, a link opened from WhatsApp. Measure data per hour, sound after a tap, Wi-Fi → 4G recovery. Decides the vendor before signing up | Developers | Before slice 2 | open |
+| **LiveKit Cloud account:** whose account (client's or ours with a handover), Ship plan ($50 a month), ask support to lock the project to the India region, webhook URL, the egress IAM user (PutObject on `live-recordings/*` only). Send the vendor questions from the research report | Lead + client | Before slice 2 in production | open |
+| **SES adapter** (separate story, first): needs the final domain, DKIM/SPF and the sandbox exit (same blockers as D55) | Developers + client (domain) | Before slice 1 is switched on | open |
+| Session prices, the first sessions' dates and the coaches (names shown to learners, mobile numbers; each coach logs in once before being added as a host) | Client | Before the first session is published | open |
+| **Refund policy for sessions:** the spec refunds automatically on an admin cancel and offers a self-serve refund after a reschedule. Anything else (a learner who cannot come) follows the refund policy through Help. Add a sessions line to `/refund-policy` (D114) | Client + lawyer | Before paid sessions | open |
+| **Recording:** default 30 days available, files deleted 30 days after the end date. Confirm both numbers | Client | Before slice 3 | open |
+| **Privacy policy lines:** live questions are stored 30 days, attendance (join times, minutes) is kept, recordings include the voices of learners who speak. Update `/privacy` | Us + lawyer | Before the first live session | open |
+| **Under-18 learners speaking on a recorded session** (DPDP Act): the "invited to speak" consent line is the only notice. Legal review, like the other under-18 items | Client + lawyer | Before talk mode is used | open |
+| **Wording (DRAFT):** the 5 emails, the recording notice on the session page, the "invited to speak" line, the removed and cancelled messages | Us + client | Before launch | open |
+| **Seats and the 1,000-connection project limit:** `LIVE_MAX_SEATS` defaults to 500; overlapping sessions share LiveKit's 1,000 connections (the admin sees a warning, not a block). Confirm the largest expected session | Client | Before slice 1 is switched on | open |
+| **`live` and `commerce` import each other** at run time (commerce reads a session's price, live reads access), the same pattern as `catalog` ↔ `commerce`. No top-level code may use the other module | Developers | Later | open |
