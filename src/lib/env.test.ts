@@ -10,6 +10,16 @@ describe("parseEnv", () => {
     expect(env.SMS_PROVIDER).toBe("fake");
     expect(env.NODE_ENV).toBe("development");
   });
+  it("needs the MSG91 key and template id only when SMS_PROVIDER=msg91", () => {
+    expect(() => parseEnv({ DATABASE_URL: "x" })).not.toThrow();
+    expect(() => parseEnv({ DATABASE_URL: "x", SMS_PROVIDER: "msg91" })).toThrow(/MSG91_AUTH_KEY/);
+    expect(() => parseEnv({ DATABASE_URL: "x", SMS_PROVIDER: "msg91", MSG91_AUTH_KEY: "k" })).toThrow(
+      /MSG91_TEMPLATE_ID/,
+    );
+    const ok = parseEnv({ DATABASE_URL: "x", SMS_PROVIDER: "msg91", MSG91_AUTH_KEY: "k", MSG91_TEMPLATE_ID: "t" });
+    expect(ok.MSG91_OTP_VAR).toBe("otp");
+    expect(ok.MSG91_BASE_URL).toBe("https://control.msg91.com");
+  });
   it("reads the optional SMS daily cap and rejects a bad one", () => {
     expect(parseEnv({ DATABASE_URL: "x" }).SMS_DAILY_CAP).toBeUndefined();
     expect(parseEnv({ DATABASE_URL: "x", SMS_DAILY_CAP: "500" }).SMS_DAILY_CAP).toBe(500);

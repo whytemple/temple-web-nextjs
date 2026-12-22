@@ -28,7 +28,7 @@ src/integrations/<name>/
 ## Wrappers
 | Wrapper | Interface | Today | Swap candidates |
 |---|---|---|---|
-| `sms` | `sendOtp(phone, code)` | fake, then the client's pick (MSG91 likely) | Gupshup, WhatsApp OTP |
+| `sms` | `sendOtp(phone, code)` | MSG91 Flow API (`msg91.ts`, built, unproven live until DLT), `fake` in dev/test | Gupshup, WhatsApp OTP |
 | `payments` | server: `createOrder`, `verifyCheckout`, `parseWebhook` → `PaymentEvent`, `getStatus`, `refund`, `dashboardUrl` (admin link to a payment, D104); client (`payments/client.ts`): `openCheckout` | Razorpay (`razorpay.ts`), `fake` in dev/test | Cashfree |
 | `video` | `createUpload`, `getPlayback` (signed MP4 URL), `markReady` (D95) | S3 + CloudFront, client-supplied 720p MP4, no transcoding | Mux, VdoCipher, DRM platform |
 | `storage` | `uploadUrl`, `downloadUrl` (signed), `remove` | S3 | R2 |
@@ -61,7 +61,7 @@ Status values: `not started` · `in progress` · `ready` · `installed`. "Unrese
 ## 2.1 Third-party services
 | Service | Purpose | Vendor (today) | Wrapper | Owner / account | Status | Cost model |
 |---|---|---|---|---|---|---|
-| SMS OTP | Login codes | India SMS provider, to choose (MSG91 likely) | `sms` | Client (DLT registration under the client's legal entity) | not started. DLT is the long pole | Per SMS |
+| SMS OTP | Login codes | MSG91 (Flow API) | `sms` | Client (DLT registration under the client's legal entity; production MSG91 account in the client's name) | adapter built and unit-tested against a dev test account (D120). Go-live waits for DLT: see the checklist below. DLT is the long pole | Per SMS |
 | Payments | Hosted checkout, signed webhooks, refunds | Razorpay Standard Checkout (Cashfree as alternative) | `payments` | Client's business account | in progress: adapter + webhook built (docs/specs/payments.md), test account ready. Live mode needs business details, GST status, legal pages, the production webhook URL + secret, and auto-capture on | Per-transaction fee. Get written rates |
 | Email | Receipt and callback alert | Amazon SES | `email` | AWS account. Needs the final domain | not started. Domain verification and sandbox exit | Per 1,000 emails. Verify current AWS rates |
 | Analytics | Funnel events, no PII | Mixpanel, India data residency | `analytics` | Us. Request India access in week 1 | not started. **Pricing and plans unresearched** | Free tier and paid plans. Unresearched |
@@ -129,3 +129,11 @@ The Docker image installs the worker's runtime packages separately (`pg`, `pg-bo
 
 ## 2.4 Assumed, not recorded
 Sentry, ECR, Secrets Manager, CloudWatch, IAM and GitHub Actions are assumed: the docs describe the need but not the product. Confirm or change them, then record the choice in [../decisions.md](../decisions.md). Tracked in [../open-questions.md](../open-questions.md), together with the client-dependent items that can block go-live (DLT registration, payment account, domain, Mixpanel India access, AWS account owner). Current vendor pricing and free-tier limits are not verified here.
+
+### MSG91 go-live checklist (D120)
+1. Client, on the DLT portal: entity approved, a 6-letter header, MSG91 added as telemarketer (Walkover Web Solutions, TM ID 1302157225275643280), OTP content template approved (service implicit) with one `{#var#}` for the code.
+2. Production MSG91 account (client's name): KYC done (leaves "demo", where the SMS text is replaced), credits added.
+3. MSG91 panel: SMS > Sender ID (India, header + entity/PE id; allow about 24 h to sync), then SMS > Templates > Create (DLT template id, sender, text exactly as approved with `##otp##` in place of `{#var#}`), wait for "Verified by DLT", Mark default, run Test DLT.
+4. New authkey with **IP Security on** and the production server's outbound IPs whitelisted (blocked calls get error 418).
+5. Set `SMS_PROVIDER=msg91`, `MSG91_AUTH_KEY`, `MSG91_TEMPLATE_ID` (and `MSG91_OTP_VAR` if the variable is not `otp`). Remove `REVIEWER_PHONE` / `REVIEWER_OTP` (D119).
+6. Not built yet: delivery-report webhook (MSG91 "Webhook (New)", event "On Report Received"). Until then a send that MSG91 accepts but the operator drops is invisible to us.

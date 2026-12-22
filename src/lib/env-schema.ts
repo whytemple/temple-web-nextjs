@@ -57,7 +57,13 @@ const schema = z
     REPORT_GATE: z.enum(["before_report", "before_chat"]).default("before_report"),
 
     // Integration adapters (src/integrations). Add vendor names as adapters land.
-    SMS_PROVIDER: provider([]),
+    SMS_PROVIDER: provider(["msg91"]),
+    // MSG91 (Flow API). Required when SMS_PROVIDER=msg91. The sender id, entity (PE) id and DLT template id live in the
+    // MSG91 panel on the template, not here. MSG91_OTP_VAR must match the template variable (##otp##) exactly: it is case-sensitive.
+    MSG91_AUTH_KEY: z.string().min(1).optional(),
+    MSG91_TEMPLATE_ID: z.string().min(1).optional(),
+    MSG91_OTP_VAR: z.string().min(1).default("otp"),
+    MSG91_BASE_URL: z.url().default("https://control.msg91.com"),
     PAYMENTS_PROVIDER: provider(["razorpay"]),
     // Razorpay (D92, D99). Required when PAYMENTS_PROVIDER=razorpay. None is NEXT_PUBLIC_: the key id reaches the
     // browser only inside the checkout params the server hands out; the two secrets never leave the server.
@@ -122,6 +128,11 @@ const schema = z
         path: ["STORAGE_BUCKET"],
         message: "required when STORAGE_PROVIDER=s3 (or set VIDEO_BUCKET)",
       });
+    }
+    if (env.SMS_PROVIDER === "msg91") {
+      for (const key of ["MSG91_AUTH_KEY", "MSG91_TEMPLATE_ID"] as const) {
+        if (!env[key]) ctx.addIssue({ code: "custom", path: [key], message: "required when SMS_PROVIDER=msg91" });
+      }
     }
     if (env.PAYMENTS_PROVIDER === "razorpay") {
       for (const key of ["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET"] as const) {
