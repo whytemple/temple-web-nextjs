@@ -75,7 +75,7 @@ export function Logo({ className, preload = false }: { className?: string; prelo
  */
 export function Wordmark({ className }: { className?: string }) {
   return (
-    <span className={cn("font-trajan font-bold tracking-[0.14em] text-sun-500", className ?? "text-2xl")}>
+    <span className={cn("font-trajan font-normal tracking-[0.14em] text-sun-500", className ?? "text-2xl")}>
       {brand.name}
     </span>
   );

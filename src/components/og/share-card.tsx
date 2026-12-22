@@ -33,7 +33,7 @@ export function shareCard({ eyebrow, headline, footer }: { eyebrow: string; head
     >
       <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
         <div style={{ width: 56, height: 6, background: GOLD, borderRadius: 3 }} />
-        <div style={{ fontSize: 40, letterSpacing: 8, fontWeight: 700 }}>{brand.name}</div>
+        <div style={{ fontSize: 40, letterSpacing: 8, fontWeight: 400 }}>{brand.name}</div>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
         <div style={{ fontSize: 30, color: GOLD, letterSpacing: 2 }}>{eyebrow}</div>
