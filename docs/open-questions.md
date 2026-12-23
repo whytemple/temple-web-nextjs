@@ -106,3 +106,20 @@ Config `CHAT_INACTIVITY_MINUTES`, default 30. Client may tune it. (Decision D58.
 | **Deleting a buyer's account is blocked by their orders** (financial record). The account-deletion / data-privacy flow has to anonymise instead of delete | Owner + legal | Before launch | open |
 | **`catalog` and `commerce` import each other** (playback needs `hasAccess`, checkout needs product prices). It works because the calls happen at run time; no top-level code may use the other module. Consider moving `hasAccess` behind a small interface | Developers | Later | open |
 | **Hand-test list for this merge (not done):** the merged course card (fade and Sample badge on `/learn` and Home, Buy now popup on a sample course, "View course" on a real one), full checkout on a sample course with the fake gateway then opening its lesson video, a refund then the lesson locking again, admin Course access with a bought row | Owner | Before the next merge to `dev` | open |
+
+## Subscription pivot (Phase 1B, Dec 22, 2026)
+Source: client call transcript (new-tweak). Ask the client; answers go to [decisions.md](decisions.md).
+| Item | Owner | Needed by | Status |
+|---|---|---|---|
+| **Plan list at launch.** Plan length and price are set per plan in admin (not global). Which plans exist: Standard (₹999, 12 months), "first N users" (₹9), DU session (₹9, 1-hour window)? Each one's length (client said 3 months for DU and first-N) and seat count (N = 100, 1,000 or other is undecided) | Client | Before launch | open |
+| **Seat counting for capped offers.** We count paid orders, not sign-ups. Decide: does a failed or refunded payment give the seat back? (suggest yes) | Owner | Before build of capped plans | open |
+| **Refunds for a pass.** Is a pass refundable, and within how many days? ₹9 plans probably not. Edit refund-policy and terms pages after the answer | Client | Before launch | open |
+| **Existing per-course and bundle orders.** No real purchases exist (project not live), so only test data. Confirm nothing to migrate | Owner | Done | closed 2026-12-22 (not live, no real buyers) |
+| Referral reward and payout (what, when, how). Also: is the reward system in Phase 1B at all? Link, code and records are built now | Client | Phase 1B | open |
+| Renewal: step-up prices and when to switch on the crossed-out price. Automatic monthly and yearly recurring payments are in Phase 1B scope (Razorpay Subscriptions) | Client | After first 3 months | open: built behind a flag |
+| "Coming soon" tiles: how locked courses look (client expects ~10 of 50 open at launch) | Client + design | Before catalogue cleanup | open |
+| Instructor login (limited admin: own courses, assigned callbacks and help). Client says Phase 2. Phase 1B keeps an empty "linked login" field on each instructor | Client | Phase 2 | deferred |
+| **Mira free or paid?** Keep the chat and a short report free, or give only something small free | Client | Before launch | open |
+| **Free courses?** Will any course be free, and which | Client | Before launch | open |
+| **Recurring plans:** monthly, yearly or both, which plans recur, number of charges (partial-year plans), grace period for a failed charge | Client | Before recurring spec | open |
+| **Razorpay Subscriptions check:** enabled on the live account? first charge different from later charges? UPI AutoPay limits? mid-plan price change? | Developers | Before recurring spec | open |
