@@ -269,7 +269,7 @@ export function newLearnerPhone(): string {
 
 /** The 6-digit code the server just "sent". The fake SMS only logs it; Better Auth keeps it in `auth_verification`. */
 export async function latestOtp(nationalNumber: string): Promise<string> {
-  const identifier = `+91${nationalNumber}`;
+  const identifier = `phone-number-otp-+91${nationalNumber}`; // Better Auth 1.7.16+ key
   for (let attempt = 0; attempt < 25; attempt++) {
     const { rows } = await db().query<{ value: string }>(
       `select value from auth_verification where identifier = $1 order by "createdAt" desc limit 1`,

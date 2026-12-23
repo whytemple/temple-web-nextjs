@@ -103,9 +103,11 @@ export const auth = betterAuth({
         if (isReviewerPhone(phone)) {
           const adapter = ctx?.context.internalAdapter;
           if (!adapter) throw APIError.from("INTERNAL_SERVER_ERROR", { code: SEND_FAILED, message: "send_failed" });
-          await adapter.deleteVerificationByIdentifier(phone);
+          // Better Auth 1.7.16+ stores the code under a namespaced key (the fix for GHSA-q747-mqgr-4gh7), not the bare number.
+          const identifier = `phone-number-otp-${phone}`;
+          await adapter.deleteVerificationByIdentifier(identifier);
           await adapter.createVerificationValue({
-            identifier: phone,
+            identifier,
             value: reviewerStoredValue(),
             expiresAt: new Date(Date.now() + OTP_EXPIRES_SEC * 1000),
           });
