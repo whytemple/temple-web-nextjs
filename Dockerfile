@@ -15,7 +15,7 @@ RUN cp .env.example .env \
  && mkdir -p drizzle
 # Worker/migrate runtime deps (next/better-auth/lucide are imported transitively by the worker bundle), pinned to the exact versions in package-lock.json.
 RUN mkdir /worker-deps && node -e ' \
-  const deps = ["pg", "pg-boss", "zod", "drizzle-orm", "next", "react", "react-dom", "better-auth", "lucide-react", "@aws-sdk/client-s3", "@aws-sdk/s3-request-presigner", "@aws-sdk/cloudfront-signer"]; \
+  const deps = ["pg", "pg-boss", "zod", "drizzle-orm", "next", "react", "react-dom", "better-auth", "lucide-react", "@aws-sdk/client-s3", "@aws-sdk/s3-request-presigner", "@aws-sdk/cloudfront-signer", "@aws-sdk/client-sesv2"]; \
   const pkg = { name: "worker", private: true, dependencies: Object.fromEntries( \
     deps.map((d) => [d, require("./node_modules/" + d + "/package.json").version])) }; \
   require("fs").writeFileSync("/worker-deps/package.json", JSON.stringify(pkg));' \

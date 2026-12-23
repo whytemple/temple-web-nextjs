@@ -90,6 +90,23 @@ describe("parseEnv", () => {
     });
     expect(env.PAYMENTS_PROVIDER).toBe("razorpay");
   });
+  it("email on SES needs a valid sender address; fake needs nothing (D55)", () => {
+    expect(parseEnv({ DATABASE_URL: "x" }).EMAIL_PROVIDER).toBe("fake");
+    expect(() => parseEnv({ DATABASE_URL: "x", EMAIL_PROVIDER: "ses" })).toThrow(/EMAIL_FROM/);
+    expect(() => parseEnv({ DATABASE_URL: "x", EMAIL_PROVIDER: "ses", EMAIL_FROM: "not-an-email" })).toThrow(
+      /EMAIL_FROM/,
+    );
+    expect(() => parseEnv({ DATABASE_URL: "x", EMAIL_REPLY_TO: "nope" })).toThrow(/EMAIL_REPLY_TO/);
+    expect(() => parseEnv({ DATABASE_URL: "x", EMAIL_PROVIDER: "mailgun" })).toThrow(/EMAIL_PROVIDER/);
+    const env = parseEnv({
+      DATABASE_URL: "x",
+      EMAIL_PROVIDER: "ses",
+      EMAIL_FROM: "no-reply@example.com",
+      EMAIL_REPLY_TO: "help@example.com",
+    });
+    expect(env.EMAIL_PROVIDER).toBe("ses");
+    expect(env.EMAIL_FROM).toBe("no-reply@example.com");
+  });
   it("rejects a non-numeric chat timeout", () => {
     expect(() => parseEnv({ DATABASE_URL: "x", CHAT_INACTIVITY_MINUTES: "soon" })).toThrow(/CHAT_INACTIVITY_MINUTES/);
   });

@@ -32,7 +32,7 @@ src/integrations/<name>/
 | `payments` | server: `createOrder`, `verifyCheckout`, `parseWebhook` → `PaymentEvent`, `getStatus`, `refund`, `dashboardUrl` (admin link to a payment, D104); client (`payments/client.ts`): `openCheckout` | Razorpay (`razorpay.ts`), `fake` in dev/test | Cashfree |
 | `video` | `createUpload`, `getPlayback` (signed MP4 URL), `markReady` (D95) | S3 + CloudFront, client-supplied 720p MP4, no transcoding | Mux, VdoCipher, DRM platform |
 | `storage` | `uploadUrl`, `downloadUrl` (signed), `remove` | S3 | R2 |
-| `email` | `send(template, to, data)`; templates are ours | SES | Mailgun, Resend |
+| `email` | `send(template, to, data)`; templates are ours (`email/templates.ts`: subject, text and HTML, values escaped) | SES v2 `SendEmail` (`ses.ts`), `fake` in dev/test | Mailgun, Resend |
 | `analytics` | `track(event, props)`, typed event list, no PII | Mixpanel | PostHog |
 | `queue` | `enqueue(job, payload)`, `register(job, handler)` | pg-boss | SQS |
 
@@ -53,6 +53,7 @@ src/integrations/<name>/
 ## Hard rules that apply to every wrapper
 - No personal data (phone, email, name, free text) in analytics events or logs.
 - `payments.parseWebhook` verifies the signature, and repeated webhooks must not create duplicate orders.
+- An adapter whose vendor puts personal data in its error text (SES names the recipient) rethrows with the error name only. The queue stores a failed job's error in the database, so the original message would be a copy of the address.
 
 # Part 2. Services, AWS and dependencies
 
@@ -63,7 +64,7 @@ Status values: `not started` · `in progress` · `ready` · `installed`. "Unrese
 |---|---|---|---|---|---|---|
 | SMS OTP | Login codes | India SMS provider, to choose (MSG91 likely) | `sms` | Client (DLT registration under the client's legal entity) | not started. DLT is the long pole | Per SMS |
 | Payments | Hosted checkout, signed webhooks, refunds | Razorpay Standard Checkout (Cashfree as alternative) | `payments` | Client's business account | in progress: adapter + webhook built (docs/specs/payments.md), test account ready. Live mode needs business details, GST status, legal pages, the production webhook URL + secret, and auto-capture on | Per-transaction fee. Get written rates |
-| Email | Receipt and callback alert | Amazon SES | `email` | AWS account. Needs the final domain | not started. Domain verification and sandbox exit | Per 1,000 emails. Verify current AWS rates |
+| Email | Receipt and callback alert | Amazon SES | `email` | AWS account. Needs the final domain | in progress: adapter built (Dec 21, 2026). Dev sends from a verified address in the sandbox; production needs the domain (DKIM, MAIL FROM, DMARC) and sandbox exit. Steps: [email-ses-setup.md](email-ses-setup.md) | Per 1,000 emails. Verify current AWS rates |
 | Analytics | Funnel events, no PII | Mixpanel, India data residency | `analytics` | Us. Request India access in week 1 | not started. **Pricing and plans unresearched** | Free tier and paid plans. Unresearched |
 | Video | Upload, signed playback of client-supplied MP4 (D95, no encoding) | AWS S3 + CloudFront | `video`, `storage` | AWS account (one account, dev and prod buckets) | not started. Built against the fake adapter first | Usage based (see AWS below) |
 | Job queue | Background jobs (video status, emails) | pg-boss on our Postgres | `queue` | No external account | installed | None beyond the database |
@@ -82,7 +83,7 @@ All in the Mumbai region `ap-south-1` (D53). Account owner (client's or ours wit
 | S3 | Lecture MP4s, lesson files, course covers (`covers/`), learner profile pictures (`avatars/<userId>/`, D118), video thumbnails (`thumbnails/<videoId>/thumb.jpg`), report files | Private, versioning on, separate dev and prod buckets. CORS allows `PUT` from the app origin only (dev: `http://localhost:3000`), exposes `ETag`. Lifecycle rule: noncurrent versions deleted after 7 days, incomplete multipart uploads after 1 day. Dev bucket: `cdl-courses-dev` (Mumbai). No Glacier rule: the uploaded MP4 is the delivery file (D95 replaces D59) |
 | ~~MediaConvert~~ | ~~Video encoding~~ | **Not used (D95).** No encoding step in the MVP |
 | CloudFront | Cached public pages, signed expiring MP4 URLs | Origin access control to the private bucket, key pair for signing. Base URL is an env var until the final domain. Video delivery is the cost that grows with usage. **Dev status (2026-11-27):** public key and key group created; the distribution is blocked until AWS verifies the account ("Your account must be verified before you can add new CloudFront resources", support case needed). Until then dev plays through S3 presigned links (CDN env vars unset). Production requires CloudFront (env check) |
-| SES | Two transactional emails | Domain verification (DKIM/SPF) and sandbox exit needed |
+| SES | Two transactional emails | Domain verification (DKIM/SPF) and sandbox exit needed. Sandbox status is per account and per region. The app's IAM user (dev) and the ECS task role (worker) need `ses:SendEmail`. Steps: [email-ses-setup.md](email-ses-setup.md) |
 | Secrets Manager (**assumed** name) | Per-environment keys | The doc says "managed secrets store". Separate keys for dev and production |
 | CloudWatch Logs (**assumed**) and Budgets | Logs kept 14 to 30 days, no personal data. Budget alerts at 50%, 80%, 100% | The doc names the retention and alert levels, not the products |
 | IAM (**assumed**) | Roles for the app, worker and CI | Not mentioned in the docs |
@@ -101,6 +102,7 @@ Cost reference (US East examples from the architecture doc, India rates differ):
 | `pg-boss` | Job queue on Postgres (worker) |
 | `zod` | Validates env config and request input |
 | `@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`, `@aws-sdk/cloudfront-signer` | Video adapter (`integrations/video/s3.ts`): presigned upload and playback links, file checks, delete; CloudFront signed links. Also in the Dockerfile worker deps (the purge job calls the adapter) |
+| `@aws-sdk/client-sesv2` | Email adapter (`integrations/email/ses.ts`): one `SendEmail` call per email. Official AWS SDK, same family as the S3 client. In the Dockerfile worker deps: the worker sends both emails |
 | `better-auth` | Phone-OTP login, sessions, roles, admin email + password, captcha plugin (Turnstile). Only `modules/auth` imports it |
 | `razorpay` | Official Razorpay SDK (orders, order status, refunds). Only `integrations/payments/razorpay.ts` imports it; signatures are checked with Node crypto, not the SDK |
 | `motion`, `lucide-react` | Animations and icons used by the prototype UI |
@@ -122,7 +124,7 @@ Cost reference (US East examples from the architecture doc, India rates differ):
 | `fflate` (0.8.3, exact) | Zips the small `.xlsx` the D107 e2e test builds in memory (`tests/support/xlsx.ts`). Already a dependency of `read-excel-file` |
 
 ### Planned (not installed yet)
-Added with the feature that needs them: the SES client (the S3 and CloudFront clients are installed, see above), `mixpanel`, the Sentry SDK, a video player (plain `<video>` is enough for MP4; `video.js` only if we need its controls), an Excel export library (to choose). The Turnstile browser script is loaded from Cloudflare at runtime (`components/auth/use-turnstile.ts`), not installed.
+Added with the feature that needs them: `mixpanel`, the Sentry SDK, a video player (plain `<video>` is enough for MP4; `video.js` only if we need its controls), an Excel export library (to choose). The Turnstile browser script is loaded from Cloudflare at runtime (`components/auth/use-turnstile.ts`), not installed.
 
 ### Gotcha: worker dependencies
 The Docker image installs the worker's runtime packages separately (`pg`, `pg-boss`, `zod`, `drizzle-orm`, pinned to the lockfile versions). If worker or migrate code starts importing another package, add it to the list in the `Dockerfile`.

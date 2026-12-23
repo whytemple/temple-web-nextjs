@@ -79,7 +79,12 @@ const schema = z
     STORAGE_PROVIDER: provider(["s3"]),
     // Bucket for resource files. Optional: defaults to the video bucket (one private bucket, D95). Needed when STORAGE_PROVIDER=s3.
     STORAGE_BUCKET: z.string().min(1).optional(),
-    EMAIL_PROVIDER: provider([]),
+    EMAIL_PROVIDER: provider(["ses"]),
+    // Amazon SES (D55), region AWS_REGION. The sender must be verified in SES (the address, or its whole domain).
+    // Required when EMAIL_PROVIDER=ses. Shown to people as "<brand name> <EMAIL_FROM>".
+    EMAIL_FROM: z.email().optional(),
+    // Optional: where replies go (e.g. a support inbox) when that is not EMAIL_FROM.
+    EMAIL_REPLY_TO: z.email().optional(),
     ANALYTICS_PROVIDER: provider([]),
     QUEUE_PROVIDER: provider(["pgboss"], "pgboss"),
   })
@@ -122,6 +127,9 @@ const schema = z
         path: ["STORAGE_BUCKET"],
         message: "required when STORAGE_PROVIDER=s3 (or set VIDEO_BUCKET)",
       });
+    }
+    if (env.EMAIL_PROVIDER === "ses" && !env.EMAIL_FROM) {
+      ctx.addIssue({ code: "custom", path: ["EMAIL_FROM"], message: "required when EMAIL_PROVIDER=ses" });
     }
     if (env.PAYMENTS_PROVIDER === "razorpay") {
       for (const key of ["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET"] as const) {

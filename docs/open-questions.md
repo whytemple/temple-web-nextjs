@@ -45,6 +45,7 @@ From the Scope of Work. Dates are "to give" unless stated.
 | One team email address for callback alerts | to give date | open |
 | Confirmation: no raw chat text stored (D18) | to give date | open |
 | Final domain (needed for SES DKIM/SPF and sender name) | to give date | open |
+| Wording of the two emails (purchase receipt, team callback alert) and the sender and reply-to addresses. DRAFT in `src/integrations/email/templates.ts` (Dec 21, 2026). Does the receipt need GST details (see Payments above)? | Us + client | open |
 | Confirm: free lecture previews need **no login** (D66, direction from us on Nov 2, 2026; the client has not confirmed). Replaces the earlier "first lesson needs login" question | to give date | open |
 | Confirm: login by phone **or email** with the same OTP (D65, Nov 2, 2026). Spec comes later; email needs the final domain for SES | to give date | open |
 | Admin phone numbers: how many and which (expect 2 to 4); they get the admin role at login (D64) | to give date | open |
