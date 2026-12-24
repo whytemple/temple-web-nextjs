@@ -81,6 +81,18 @@ spec:
       # IgnoredDuringExecution: a pod already running on the server is not
       # evicted, it relocates on its next rollout. Deliberate -- this must not
       # turn a deploy of an unrelated service into a surprise restart.
+      #
+      # The one exception is the project setting "allow apps on the server
+      # node" (serverNode, off by default): the pod then PREFERS the agents and
+      # may use the server when they are full. A pod with a node of its own
+      # (nodeTargeting) is unaffected. Mirrors services/server-node.ts.
+      {{- $onServer := and (eq (toString .Values.serverNode) "true") (not (default "" .Values.nodeTargeting)) }}
+      {{- if $onServer }}
+      tolerations:
+        - key: node-role.kubernetes.io/control-plane
+          operator: Exists
+          effect: NoSchedule
+      {{- end }}
       {{- with (default "" .Values.nodeTargeting) }}
       {{- /* base64 ("b64:…"): Helm's --set misparses a list of objects in a raw
              JSON value, even with ArgoCD escaping its commas — every dedicated
@@ -115,11 +127,20 @@ spec:
                 matchLabels: { kubeship.io/compute: dedicated }
         {{- end }}
         nodeAffinity:
+          {{- if $onServer }}
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
+          {{- else }}
           requiredDuringSchedulingIgnoredDuringExecution:
             nodeSelectorTerms:
               - matchExpressions:
                   - key: node-role.kubernetes.io/control-plane
                     operator: DoesNotExist
+          {{- end }}
       {{- if .Values.imagePullSecret }}
       imagePullSecrets: [ { name: {{ .Values.imagePullSecret }} } ]
       {{- end }}

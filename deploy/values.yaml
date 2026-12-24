@@ -25,6 +25,8 @@ memRequest: 32Mi
 memLimit: 128Mi
 autoscaling: false
 nodeTargeting: ""
+# Project setting "allow apps on the server node": prefer the agents, may use the server.
+serverNode: false
 minReplicas: 1
 maxReplicas: 3
 targetCpuPercent: 70
