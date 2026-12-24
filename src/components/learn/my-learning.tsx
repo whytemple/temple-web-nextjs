@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { usePassUi } from "@/components/pass/pass-ui-context";
+import { PassStatusCard } from "@/components/pass/pass-sections";
 import { ButtonLink } from "@/components/ui/button";
 import { ProgressBar } from "@/components/ui/misc";
 import { allLessons, COURSES, getCourse, SHOW_SAMPLE_COURSES, type Course } from "@/modules/catalog/courses";
@@ -19,6 +21,8 @@ const MORE_LIMIT = 4;
  * load. Owned REAL courses arrive as summaries in `realCourses` and are listed first (docs/specs/payments.md, "Real
  * courses"); their progress is on the server, shown on the course page. Sample-course progress stays in this browser.
  * `report` is the server-rendered report card.
+ * With the Phase 1B Pass screens on (PASS_UI, display only) a Pass card sits in the header (the "no Pass yet" state: no
+ * Pass backend yet) and the empty state talks about enrolling (P1B-MyLearning board).
  */
 export function MyLearning({
   ownedSlugs,
@@ -37,6 +41,7 @@ export function MyLearning({
   siteKey: string;
 }) {
   const state = useAppState();
+  const pass = usePassUi();
   const hydrated = ownedSlugs !== null;
   const owned = ownedSlugs ?? [];
   const courses = owned.map(getCourse).filter((c): c is Course => !!c);
@@ -91,6 +96,8 @@ export function MyLearning({
             </div>
           )}
 
+          {pass && <PassStatusCard className="mt-4 max-w-215" />}
+
           {report && <div className="mt-4">{report}</div>}
 
           <nav aria-label="Account" className="mt-4 flex flex-wrap gap-x-6" data-testid="my-account-links">
@@ -121,10 +128,18 @@ export function MyLearning({
             <div className="max-w-155 rounded-[20px] border border-line bg-paper p-8">
               <p className="mb-1.5 font-display text-[26px] text-ink">Nothing here yet</p>
               <p className="mb-4.5 text-base leading-relaxed text-body">
-                Courses you buy appear here with every lesson unlocked. Each course lets you preview its first lessons
-                for free.
+                {pass
+                  ? "Courses you enroll in show up here with your progress. Start with your free career report, or watch the first lesson of any course."
+                  : "Courses you buy appear here with every lesson unlocked. Each course lets you preview its first lessons for free."}
               </p>
-              <ButtonLink href="/learn">Browse courses</ButtonLink>
+              <div className="flex flex-wrap gap-2.5">
+                <ButtonLink href="/learn">Browse courses</ButtonLink>
+                {pass && (
+                  <ButtonLink href="/discover" variant="secondary">
+                    See my report
+                  </ButtonLink>
+                )}
+              </div>
             </div>
           ) : (
             <div className="grid gap-4.5 sm:grid-cols-[repeat(auto-fill,minmax(270px,1fr))]">

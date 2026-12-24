@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Lock } from "lucide-react";
+import { usePassUi } from "@/components/pass/pass-ui-context";
 import { Button, ButtonLink } from "@/components/ui/button";
 import type { NavTarget } from "./lesson-nav";
 
@@ -34,6 +35,7 @@ export function UpNext({
   onReplay: () => void;
 }) {
   const [left, setLeft] = useState(UP_NEXT_SECONDS);
+  const pass = usePassUi(); // Phase 1B Pass screens: "Enroll to unlock" instead of "Buy to unlock"
   const [cancelled, setCancelled] = useState(false);
   const counting = next !== null && !next.locked && !cancelled;
 
@@ -76,7 +78,7 @@ export function UpNext({
             <div className="flex flex-wrap justify-center gap-3">
               {loggedIn ? (
                 <Button variant="sun" onClick={onBuy} disabled={!onBuy} data-testid="up-next-buy">
-                  <Lock className="size-4" aria-hidden /> Buy to unlock
+                  <Lock className="size-4" aria-hidden /> {pass ? "Enroll to unlock" : "Buy to unlock"}
                 </Button>
               ) : (
                 <ButtonLink href={loginHref} variant="sun" data-testid="up-next-login">

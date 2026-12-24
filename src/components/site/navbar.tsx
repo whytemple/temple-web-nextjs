@@ -9,7 +9,9 @@ import { Menu, X } from "lucide-react";
 import { UserMenu, useLogout } from "@/components/site/user-menu";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Wordmark } from "@/components/ui/misc";
+import { usePassUi } from "@/components/pass/pass-ui-context";
 import { brand } from "@/config/brand";
+import { passName, passPrices, rs } from "@/config/pass";
 import { cn } from "@/lib/format";
 import type { SessionView } from "@/modules/auth/types";
 
@@ -17,24 +19,35 @@ import type { SessionView } from "@/modules/auth/types";
 // The saved report is reached from Career Discovery and the My TEMPLE card (E5-S4), so it has no nav link.
 // My Learning shows no course count until purchases come from the server (commerce): the old count read this
 // browser's demo storage, so on a shared device it showed someone else's purchases.
-const LINKS = [
+// With the Phase 1B Pass screens on (PASS_UI), the Pass has one entry: the gold pill at the end of the bar (on phones
+// too, beside the menu button). It opens the Pass page, which holds the prices and the buy button. My Learning shows
+// only once logged in.
+type NavLink = { href: string; label: string; exact?: boolean };
+const LINKS: NavLink[] = [
   { href: "/discover", label: "Career Discovery", exact: true },
   { href: "/learn", label: "Courses" },
   { href: "/my-self", label: "My Learning" },
 ];
+const passLinks = (loggedIn: boolean): NavLink[] => [
+  { href: "/discover", label: "Career Discovery", exact: true },
+  { href: "/learn", label: "Courses" },
+  ...(loggedIn ? [{ href: "/my-self", label: "My Learning" }] : []),
+];
 
 function NavLinks({
+  links = LINKS,
   pathname,
   onNavigate,
   vertical,
 }: {
+  links?: NavLink[];
   pathname?: string;
   onNavigate?: () => void;
   vertical?: boolean;
 }) {
   return (
     <>
-      {LINKS.map((link) => {
+      {links.map((link) => {
         const active =
           pathname === link.href || (!link.exact && link.href !== "/" && pathname?.startsWith(link.href + "/"));
         return (
@@ -58,13 +71,15 @@ function NavLinks({
   );
 }
 
-function ActiveNavLinks(props: { onNavigate?: () => void; vertical?: boolean }) {
+function ActiveNavLinks(props: { links: NavLink[]; onNavigate?: () => void; vertical?: boolean }) {
   const pathname = usePathname();
   return <NavLinks pathname={pathname} {...props} />;
 }
 
 export function Navbar({ session }: { session: SessionView | null }) {
   const [open, setOpen] = useState(false);
+  const pass = usePassUi();
+  const links = pass ? passLinks(session !== null) : LINKS;
   const { run: runLogout, pending: loggingOut } = useLogout();
   const menuButton = useRef<HTMLButtonElement>(null);
   const header = useRef<HTMLElement>(null);
@@ -125,8 +140,8 @@ export function Navbar({ session }: { session: SessionView | null }) {
           </Link>
 
           <div className="hidden items-center gap-5.5 md:flex">
-            <Suspense fallback={<NavLinks />}>
-              <ActiveNavLinks />
+            <Suspense fallback={<NavLinks links={links} />}>
+              <ActiveNavLinks links={links} />
             </Suspense>
           </div>
 
@@ -141,6 +156,17 @@ export function Navbar({ session }: { session: SessionView | null }) {
             >
               Log in
             </Link>
+          )}
+          {pass && (
+            <ButtonLink href="/pass" variant="sun" size="sm" data-testid="nav-pass">
+              {passName}
+              {/* The new-learner price, for visitors only: a logged-in learner may already hold a Pass. */}
+              {!session && (
+                <span className="hidden rounded-full bg-brand-900 px-2 py-0.5 text-xs font-extrabold text-sun-300 lg:inline">
+                  {rs(passPrices.yearlyNewLearner)}
+                </span>
+              )}
+            </ButtonLink>
           )}
 
           <button
@@ -175,8 +201,8 @@ export function Navbar({ session }: { session: SessionView | null }) {
                 style={{ maxHeight: `calc(100dvh - ${Math.ceil(menuTop)}px)` }}
                 className="flex flex-col gap-1 overflow-y-auto overscroll-contain px-4.5 py-4"
               >
-                <Suspense fallback={<NavLinks vertical onNavigate={() => setOpen(false)} />}>
-                  <ActiveNavLinks vertical onNavigate={() => setOpen(false)} />
+                <Suspense fallback={<NavLinks links={links} vertical onNavigate={() => setOpen(false)} />}>
+                  <ActiveNavLinks links={links} vertical onNavigate={() => setOpen(false)} />
                 </Suspense>
                 {session ? (
                   <div className="mt-3 rounded-[20px] border border-brand-600 bg-brand-800 p-3">

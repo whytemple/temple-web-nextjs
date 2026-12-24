@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Wordmark } from "@/components/ui/misc";
 import { brand } from "@/config/brand";
 import { helpline } from "@/config/helpline";
+import { passName } from "@/config/pass";
 
 // V5 footer, single-row form (D91), in the navbar's navy and gold: the wordmark, gold links, a faint gold rule.
 // The legal pages (docs/specs/legal-pages.md): Terms also holds About Us.
@@ -13,7 +14,9 @@ const LINKS = [
   { href: "/privacy", label: "Privacy" },
 ];
 
-export function Footer() {
+/** `pass`: the Phase 1B Pass screens are on (PASS_UI), so the Pass page leads the links. */
+export function Footer({ pass = false }: { pass?: boolean }) {
+  const links = pass ? [{ href: "/pass", label: passName }, ...LINKS] : LINKS;
   return (
     <footer className="border-t border-sun-500/30 bg-brand-700 text-brand-200">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-10 gap-y-2 px-4.5 py-8 sm:px-6 lg:px-8">
@@ -21,7 +24,7 @@ export function Footer() {
           <Wordmark className="text-2xl sm:text-[28px]" />
         </span>
         <nav aria-label="Footer" className="flex flex-wrap gap-x-8">
-          {LINKS.map((l) => (
+          {links.map((l) => (
             <Link
               key={l.href}
               href={l.href}
@@ -31,7 +34,9 @@ export function Footer() {
             </Link>
           ))}
         </nav>
-        <p className="w-full text-[13px] text-brand-300 sm:w-auto">© 2026 {brand.name} · India</p>
+        <p className="w-full text-[13px] text-brand-300 sm:w-auto">
+          © 2026 {brand.name} · India{pass && " · Prices include GST"}
+        </p>
         <p className="w-full border-t border-brand-600 pt-4 text-[13px] text-brand-200" data-testid="footer-helpline">
           {helpline.prompt}{" "}
           <a

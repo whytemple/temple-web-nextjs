@@ -2,10 +2,12 @@
 
 import { useMemo, useState } from "react";
 import { ArrowRight, Lock, Search, Target, Users } from "lucide-react";
+import { usePassUi } from "@/components/pass/pass-ui-context";
 import { ButtonLink } from "@/components/ui/button";
 import { GuideAvatar } from "@/components/ui/misc";
 import { BUNDLES, CATEGORIES, SHOW_SAMPLE_COURSES, type CourseCategory } from "@/modules/catalog/courses";
 import type { CourseSummary } from "@/modules/catalog/types";
+import { passName, passPrices, rs } from "@/config/pass";
 import { cn } from "@/lib/format";
 import { BundleCard } from "./bundle-card";
 import type { CheckoutProduct } from "./checkout-modal";
@@ -29,6 +31,8 @@ export function CourseCatalog({
 }) {
   const [checkout, setCheckout] = useState<CheckoutProduct | null>(null);
   const samplesOn = useSamplesForSale();
+  // Phase 1B Pass screens (PASS_UI, display only): the Pass strip in the header, Enroll on the cards, no bundles.
+  const pass = usePassUi();
   const [category, setCategory] = useState<CourseCategory | "All">("All");
   const [query, setQuery] = useState("");
 
@@ -46,16 +50,36 @@ export function CourseCatalog({
       {/* Header */}
       <section className="hero-glow border-b border-line">
         <div className="mx-auto max-w-7xl px-4.5 py-12 sm:px-6 sm:py-14">
-          <span className="inline-flex items-center gap-2 rounded-full bg-brand-100 px-3.5 py-2 text-sm font-semibold text-brand-700">
-            <i className="size-1.75 rounded-full bg-brand-600" aria-hidden /> Self-paced · First topic free
-          </span>
-          <h1 className="mt-4.5 font-display text-[clamp(34px,4.6vw,56px)] leading-[1.1] font-normal tracking-[-1px] text-ink">
-            Courses that get you <span className="text-brand-600">picked.</span>
+          {/* With the Pass screens on, no label here: the nav pill and the Pass strip below already say it. */}
+          {!pass && (
+            <span className="mb-4.5 inline-flex items-center gap-2 rounded-full bg-brand-100 px-3.5 py-2 text-sm font-semibold text-brand-700">
+              <i className="size-1.75 rounded-full bg-brand-600" aria-hidden /> Self-paced · First topic free
+            </span>
+          )}
+          <h1 className="font-display text-[clamp(34px,4.6vw,56px)] leading-[1.1] font-normal tracking-[-1px] text-ink">
+            Courses that get you <span className="text-brand-600">{pass ? "noticed." : "picked."}</span>
           </h1>
           <p className="mt-2.5 max-w-155 text-base leading-relaxed text-body">
-            Your knowledge gets you started. Your skills help you stand out. Short, self-paced courses for the moments
-            that actually matter.
+            {pass
+              ? "Short, self-paced video courses for the moments that matter: GDs, interviews, your first LinkedIn post, your first team to lead."
+              : "Your knowledge gets you started. Your skills help you stand out. Short, self-paced courses for the moments that actually matter."}
           </p>
+          {pass && (
+            <div
+              className="mt-6 flex max-w-220 flex-wrap items-center gap-x-5 gap-y-3.5 rounded-[20px] bg-brand-700 px-5 py-4 text-white"
+              data-testid="pass-strip"
+            >
+              <span className="font-trajan font-bold tracking-[0.16em] text-sun-500 uppercase">{passName}</span>
+              <span className="flex-[1_1_260px] text-[15px] text-brand-100">
+                Every course below for <b className="text-white">{rs(passPrices.yearlyNewLearner)}</b>{" "}
+                <span className="text-brand-300 line-through">{rs(passPrices.yearly)}</span> your first year, or{" "}
+                {rs(passPrices.monthly)}/month.
+              </span>
+              <ButtonLink href="/pass/checkout" variant="sun" size="sm">
+                Get the Pass
+              </ButtonLink>
+            </div>
+          )}
         </div>
       </section>
 
@@ -145,7 +169,7 @@ export function CourseCatalog({
           )}
 
           {/* Bundles are sample content: not shown where samples cannot be bought (T3a). */}
-          {samplesOn && SHOW_SAMPLE_COURSES && (
+          {samplesOn && SHOW_SAMPLE_COURSES && !pass && (
             <>
               {/* Fixed bundles (D86). SAMPLE bundles and prices until the client gives the real ones. */}
               <section aria-labelledby="bundles-heading" className="mt-16">

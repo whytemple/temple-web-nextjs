@@ -3,7 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Play } from "lucide-react";
+import { usePassUi } from "@/components/pass/pass-ui-context";
 import { ProgressBar } from "@/components/ui/misc";
+import { passCheckoutHref } from "@/config/pass";
 import { getCourse } from "@/modules/catalog/courses";
 import type { CourseSummary } from "@/modules/catalog/types";
 import { cn, formatHours, formatPrice } from "@/lib/format";
@@ -23,6 +25,9 @@ import { useSamplesForSale } from "./sales-context";
  * "Enrolled" and "Open course"; on My Learning the server also passes `learning` (done of total and the lesson to continue
  * at), which adds the progress bar and turns the card into "Continue learning" (T4c). A real course's progress is on the
  * server, never from the browser demo store.
+ *
+ * With the Phase 1B Pass screens on (PASS_UI, display only), a course the learner does not own shows "Included in Pass"
+ * and Enroll, which goes to the Pass checkout, instead of the price and Buy now (P1B-Courses board).
  */
 export function CourseCard({
   course,
@@ -48,6 +53,7 @@ export function CourseCard({
   const real = course.kind === "real";
   const isOwned = owned;
   const samplesOn = useSamplesForSale();
+  const pass = usePassUi();
   // A sample course is for sale only where samples may be bought (T3a); a real one while published and priced.
   const forSale = real ? course.state === "published" && course.price >= 1 : samplesOn;
   // A real course not published any more (a learner who bought it keeps it, D98): dimmed, no way to continue.
@@ -106,7 +112,9 @@ export function CourseCard({
             <Play className="size-5.5 fill-brand-600 text-brand-600" />
           </span>
           <div className="flex items-center justify-between gap-2 text-xs font-bold">
-            <span className="rounded-md bg-white/90 px-2 py-1 text-ink">{isOwned ? "Enrolled" : "Free preview"}</span>
+            <span className="rounded-md bg-white/90 px-2 py-1 text-ink">
+              {isOwned ? "Enrolled" : pass ? "Included in Pass" : "Free preview"}
+            </span>
             <span className="rounded-md bg-ink/80 px-2 py-1 text-white">
               {total} {total === 1 ? "lesson" : "lessons"}
               {hours && ` · ${hours}`}
@@ -156,6 +164,18 @@ export function CourseCard({
                           : "Start learning"}
                 </span>
               </div>
+            ) : pass ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="mr-auto text-sm font-semibold text-sun-700">Free first lesson</span>
+                <Link
+                  href={passCheckoutHref(slug)}
+                  aria-label={`Enroll in ${course.title}`}
+                  className="relative z-10 inline-flex min-h-11 items-center rounded-full border-[1.5px] border-brand-600 bg-brand-600 px-4 text-sm font-bold text-white transition-colors hover:border-brand-800 hover:bg-brand-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+                  data-testid="enroll-course"
+                >
+                  Enroll
+                </Link>
+              </div>
             ) : (
               <div className="flex flex-wrap items-center gap-2">
                 <span className="mr-auto font-display text-[22px] leading-tight font-medium text-ink">
@@ -181,7 +201,7 @@ export function CourseCard({
         </div>
       </article>
       {/* Outside the article: the modal is position: fixed, and the card's hover transform and overflow would clip it. */}
-      {forSale && !owned && (
+      {forSale && !owned && !pass && (
         <LazyCheckoutModal
           product={buying ? { kind: "course", slug } : null}
           onClose={() => setBuying(false)}

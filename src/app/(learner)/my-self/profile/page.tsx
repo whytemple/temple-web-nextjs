@@ -3,8 +3,10 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AvatarUpload } from "@/components/learn/avatar-upload";
 import { ProfileForm } from "@/components/learn/profile-form";
+import { PassStatusCard } from "@/components/pass/pass-sections";
 import { ProfileReportCard } from "@/components/report/profile-report-card";
 import { Eyebrow } from "@/components/ui/misc";
+import { passUiOn } from "@/config/pass-ui";
 import { getProfileForEdit, requireUser } from "@/modules/auth/service";
 import { getLatestReport } from "@/modules/chat/service";
 import { visibleOwnedSlugs } from "@/modules/commerce/service";
@@ -60,6 +62,17 @@ async function Profile() {
           </dl>
         </div>
       </section>
+
+      {/* Phase 1B Pass screens (PASS_UI, display only): "Subscription and billing" from the P1B-Account board. Only the
+          "no Pass yet" state exists until the Pass backend lands (billing history, auto-renew, cancel, invites). */}
+      {passUiOn() && (
+        <section aria-labelledby="sub-h" data-testid="profile-subscription">
+          <h2 id="sub-h" className="mb-3 font-display text-2xl font-normal text-ink">
+            Subscription and billing
+          </h2>
+          <PassStatusCard />
+        </section>
+      )}
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-6">
         <div className="lg:col-start-2 lg:row-start-1">

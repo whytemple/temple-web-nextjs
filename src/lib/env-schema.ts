@@ -56,6 +56,11 @@ const schema = z
     // "before_chat" = login first, as before. One value, so the position can follow the design.
     REPORT_GATE: z.enum(["before_report", "before_chat"]).default("before_report"),
 
+    // Phase 1B "TEMPLE Pass" screens (P1B boards on the V5 canvas). Display only: "on" shows the Pass page, the Pass
+    // checkout screens and Enroll in place of Buy now. There is no Pass backend yet, so the Pass cannot be paid for and
+    // per-course buying is hidden while it is on. Keep "off" in production until the Pass backend ships.
+    PASS_UI: z.enum(["off", "on"]).default("off"),
+
     // Integration adapters (src/integrations). Add vendor names as adapters land.
     SMS_PROVIDER: provider(["msg91"]),
     // MSG91 (Flow API). Required when SMS_PROVIDER=msg91. The sender id, entity (PE) id and DLT template id live in the

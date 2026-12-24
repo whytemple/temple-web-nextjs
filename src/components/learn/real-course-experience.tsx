@@ -2,10 +2,12 @@
 
 import { useCallback, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Check, Play } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { usePassUi } from "@/components/pass/pass-ui-context";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { ProgressBar } from "@/components/ui/misc";
+import { passCheckoutHref, passName, passPrices, rs } from "@/config/pass";
 import { cn, formatHours, formatPrice } from "@/lib/format";
 import type { CourseContentView, LessonView, ProgressView, ResourceView } from "@/modules/catalog/types";
 import type { Offer } from "@/modules/commerce/types";
@@ -51,6 +53,9 @@ type Props = {
  * browser-only demo store). "Unlock full course" (and "Buy to unlock" on a locked lesson) opens the same checkout as a
  * sample course (docs/specs/payments.md, "Real courses"); after paying, the checkout refreshes the page and `owned`
  * arrives true.
+ *
+ * With the Phase 1B Pass screens on (PASS_UI, display only), the price and "Unlock full course" become Enroll, which goes
+ * to the Pass checkout (P1B-Course board), and locked lessons say "Enroll to unlock".
  */
 export function RealCourseExperience({
   course,
@@ -66,7 +71,12 @@ export function RealCourseExperience({
   resumeLessonId,
 }: Props) {
   const [buying, setBuying] = useState(false);
-  const startBuying = useCallback(() => setBuying(true), []);
+  const pass = usePassUi();
+  const router = useRouter();
+  const startBuying = useCallback(() => {
+    if (pass) router.push(passCheckoutHref(course.slug));
+    else setBuying(true);
+  }, [pass, router, course.slug]);
   const [completed, setCompleted] = useState<Set<string>>(
     () =>
       new Set(
@@ -111,14 +121,27 @@ export function RealCourseExperience({
   /** Log in and come back to one lesson (same-site path, checked again by the login page). */
   const lessonLoginHref = (id: string) => `/login?next=${encodeURIComponent(`/learn/${course.slug}?lesson=${id}`)}`;
 
-  const buy = forSale ? (
-    <Button onClick={startBuying} className="shrink-0" data-testid="buy-course">
-      Unlock full course
-    </Button>
-  ) : (
+  const buy = !forSale ? (
     <Button disabled className="shrink-0" data-testid="buy-disabled">
       Not for sale yet
     </Button>
+  ) : pass ? (
+    <ButtonLink href={passCheckoutHref(course.slug)} className="shrink-0" data-testid="enroll-course">
+      Enroll
+    </ButtonLink>
+  ) : (
+    <Button onClick={startBuying} className="shrink-0" data-testid="buy-course">
+      Unlock full course
+    </Button>
+  );
+  const passNote = (
+    <p className="text-[13px] leading-snug text-body" data-testid="pass-note">
+      Included with{" "}
+      <Link href="/pass" className="font-bold text-brand-600 underline-offset-2 hover:underline">
+        {passName}
+      </Link>
+      : every course for {rs(passPrices.yearlyNewLearner)} your first year, or {rs(passPrices.monthly)}/month.
+    </p>
   );
 
   if (!lesson) {
@@ -166,12 +189,14 @@ export function RealCourseExperience({
             // Phones get the sticky bar at the bottom instead.
             <div className="hidden flex-col items-end gap-2 md:flex">
               <div className="flex flex-wrap items-center justify-end gap-x-3.5 gap-y-2.5">
-                <span className="font-display text-[32px] leading-none font-medium tracking-[-0.5px] text-ink">
-                  {formatPrice(course.price)}
-                </span>
+                {!pass && (
+                  <span className="font-display text-[32px] leading-none font-medium tracking-[-0.5px] text-ink">
+                    {formatPrice(course.price)}
+                  </span>
+                )}
                 {buy}
               </div>
-              {offer && <OfferHint offer={offer} />}
+              {pass ? <div className="max-w-80 text-right">{passNote}</div> : offer && <OfferHint offer={offer} />}
             </div>
           )}
         </div>
@@ -304,21 +329,27 @@ export function RealCourseExperience({
       {!owned && (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white px-4.5 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] md:hidden">
           <div className="flex items-center justify-between gap-3">
-            <span className="flex flex-col leading-tight">
-              <span className="font-display text-[22px] font-medium text-ink">{formatPrice(course.price)}</span>
-            </span>
+            {pass ? (
+              <span className="flex-1">{passNote}</span>
+            ) : (
+              <span className="flex flex-col leading-tight">
+                <span className="font-display text-[22px] font-medium text-ink">{formatPrice(course.price)}</span>
+              </span>
+            )}
             {buy}
           </div>
-          {offer && <OfferHint offer={offer} className="mt-2" />}
+          {!pass && offer && <OfferHint offer={offer} className="mt-2" />}
         </div>
       )}
 
       {/* Kept mounted after paying, so the success step stays on screen while the page refreshes to "owned". */}
-      <LazyCheckoutModal
-        product={buying ? { kind: "course", slug: course.slug } : null}
-        onClose={() => setBuying(false)}
-        siteKey={siteKey}
-      />
+      {!pass && (
+        <LazyCheckoutModal
+          product={buying ? { kind: "course", slug: course.slug } : null}
+          onClose={() => setBuying(false)}
+          siteKey={siteKey}
+        />
+      )}
     </div>
   );
 }

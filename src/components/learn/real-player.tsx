@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LoaderCircle, Lock, RotateCw, Trash2, VideoOff } from "lucide-react";
+import { usePassUi } from "@/components/pass/pass-ui-context";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { getPlaybackAction, saveProgressAction } from "@/modules/catalog/actions";
 import type { LessonView, PlaybackFailCode } from "@/modules/catalog/types";
@@ -82,6 +83,7 @@ export function RealPlayer({
   const locked = gate !== "play";
   const [state, setState] = useState<State>({ kind: "loading" });
   const [ended, setEnded] = useState(false);
+  const pass = usePassUi(); // Phase 1B Pass screens: "Enroll to unlock" instead of "Buy to unlock"
   // True from the moment a link is set (and whenever playback stalls) until the first picture can play.
   const [buffering, setBuffering] = useState(true);
   const [spot, setSpot] = useState(0);
@@ -204,7 +206,7 @@ export function RealPlayer({
           <p className="max-w-md text-sm text-white/75">This lesson is part of the full course.</p>
           <div className="flex flex-wrap justify-center gap-3">
             <Button variant="sun" onClick={onBuy} disabled={!onBuy} data-testid="player-buy">
-              Buy to unlock
+              {pass ? "Enroll to unlock" : "Buy to unlock"}
             </Button>
             <Button variant="light" onClick={onWatchPreview}>
               Watch a free preview

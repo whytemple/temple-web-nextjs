@@ -171,6 +171,9 @@ export function PlayerControls({
           shown ? "opacity-100" : "pointer-events-none opacity-0",
         )}
       >
+        {/* Phones: the time sits above the seek bar. The row below has no room for it at 375px beside seven 44px
+            buttons (it wrapped to two lines, or pushed full screen off the edge). From sm up it is in the row. */}
+        <span className="self-end px-1 text-xs font-semibold whitespace-nowrap tabular-nums sm:hidden">{clock}</span>
         <input
           type="range"
           min={0}
@@ -220,7 +223,10 @@ export function PlayerControls({
           >
             <RotateCw className="size-5" aria-hidden />
           </button>
-          <span className="px-1 text-xs font-semibold tabular-nums sm:text-sm" data-testid="player-time">
+          <span
+            className="hidden px-1 text-sm font-semibold whitespace-nowrap tabular-nums sm:inline"
+            data-testid="player-time"
+          >
             {clock}
           </span>
           <span className="flex-1" />
