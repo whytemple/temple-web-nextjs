@@ -70,3 +70,37 @@ export const passTrust = [
   { title: "Reminder before renewal", body: "We tell you before any auto-renewal, so you're never surprised." },
   { title: "Cancel in two taps", body: "From your account. You keep access until the end of what you paid for." },
 ] as const;
+
+/**
+ * SAMPLE "Coming soon" courses (P1B-Courses board), shown after the real ones while the Pass screens are on, so the
+ * catalogue can be reviewed with both kinds. Not real courses and not in the database: no page, no enrol, no
+ * "Notify me" (that needs an SMS backend with a rate limit and a bot check). Replace with the client's list.
+ */
+export const comingSoonCourses = [
+  {
+    id: "excel-basics",
+    category: "Work skills",
+    title: "Excel & Sheets for Beginners",
+    desc: "Tables, formulas and charts for school and work.",
+  },
+  {
+    id: "workplace-writing",
+    category: "Work skills",
+    title: "Email & Workplace Writing",
+    desc: "Write emails and messages that sound professional.",
+  },
+  {
+    id: "time-management",
+    category: "Life skills",
+    title: "Time Management for Students",
+    desc: "Plan your week, beat procrastination, meet deadlines.",
+  },
+  {
+    id: "money-basics",
+    category: "Life skills",
+    title: "Money Basics for Students",
+    desc: "Budgeting, saving and your first bank account.",
+  },
+] as const;
+
+export type ComingSoonCourse = (typeof comingSoonCourses)[number];

@@ -2,12 +2,14 @@
 
 import { useMemo, useState } from "react";
 import { ArrowRight, Lock, Search, Target, Users } from "lucide-react";
+import { ComingSoonCard } from "@/components/pass/coming-soon-card";
 import { usePassUi } from "@/components/pass/pass-ui-context";
 import { ButtonLink } from "@/components/ui/button";
 import { GuideAvatar } from "@/components/ui/misc";
 import { BUNDLES, CATEGORIES, SHOW_SAMPLE_COURSES, type CourseCategory } from "@/modules/catalog/courses";
 import type { CourseSummary } from "@/modules/catalog/types";
 import { passName, passPrices, rs } from "@/config/pass";
+import { comingSoonCourses } from "@/content/pass";
 import { cn } from "@/lib/format";
 import { BundleCard } from "./bundle-card";
 import type { CheckoutProduct } from "./checkout-modal";
@@ -137,7 +139,9 @@ export function CourseCatalog({
           </div>
 
           <p className="mb-4.5 text-sm text-muted" aria-live="polite">
-            {courses.length} {courses.length === 1 ? "course" : "courses"}
+            {pass
+              ? `${courses.length} open now · ${comingSoonCourses.length} coming soon`
+              : `${courses.length} ${courses.length === 1 ? "course" : "courses"}`}
           </p>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(270px,1fr))] gap-4.5">
             {courses.map((c) => (
@@ -166,6 +170,25 @@ export function CourseCatalog({
                 Clear filters
               </button>
             </div>
+          )}
+
+          {/* Phase 1B: courses on the way (SAMPLE list, P1B-Courses board). Not filtered by the chips or search above:
+              they are a preview, not part of the catalogue yet. */}
+          {pass && (
+            <section aria-labelledby="soon-heading" className="mt-16">
+              <p className="text-[13px] font-bold tracking-[1.4px] text-brand-600 uppercase">Coming soon</p>
+              <h2
+                id="soon-heading"
+                className="mt-2 mb-5.5 font-display text-[clamp(26px,3vw,36px)] leading-[1.1] font-normal tracking-[-1px] text-ink"
+              >
+                On the way. <span className="text-brand-600">Included when they open.</span>
+              </h2>
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(270px,1fr))] gap-4.5">
+                {comingSoonCourses.map((c) => (
+                  <ComingSoonCard key={c.id} course={c} className="h-full" />
+                ))}
+              </div>
+            </section>
           )}
 
           {/* Bundles are sample content: not shown where samples cannot be bought (T3a). */}

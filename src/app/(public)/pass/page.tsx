@@ -8,7 +8,7 @@ import { PassHeading, PassSteps, PlanCompare, TickList } from "@/components/pass
 import { ButtonLink } from "@/components/ui/button";
 import { passName, passPrices, perMonth, rs } from "@/config/pass";
 import { passUiOn } from "@/config/pass-ui";
-import { passFaq, passSteps, passTrust } from "@/content/pass";
+import { comingSoonCourses, passFaq, passSteps, passTrust } from "@/content/pass";
 import { listCourses } from "@/modules/catalog/service";
 import type { CourseSummary } from "@/modules/catalog/types";
 
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 
 // Phase 1B Pass page (P1B-Pass board). Display only while there is no Pass backend (PASS_UI): the buttons lead to the
 // Pass checkout screens, which cannot take a payment yet. Board parts not built: the "Mira in Pass" variant (the user
-// chose Home A, Mira free) and the "Coming soon" count (no coming-soon courses in the catalogue yet).
+// chose Home A, Mira free) and the "Coming soon" cards (the count includes the SAMPLE list in content/pass.ts).
 
 const TRUST_ICONS = [ShieldCheck, Info, Bell, X];
 
@@ -47,8 +47,8 @@ async function Inside() {
         ))}
       </div>
       <p className="mt-4 text-sm text-muted" data-testid="pass-course-count">
-        {courses.length} {courses.length === 1 ? "course" : "courses"} open today, all included, plus every new course
-        we add while your Pass is active.
+        {courses.length} {courses.length === 1 ? "course" : "courses"} open today and {comingSoonCourses.length} coming
+        soon, all included, plus every new course we add while your Pass is active.
       </p>
     </>
   );

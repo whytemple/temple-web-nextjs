@@ -8,12 +8,14 @@ import { CoachCallbackSession } from "@/components/home/coach-callback-session";
 import { HomeChatReplies } from "@/components/home/home-chat-replies";
 import { TestimonialRail } from "@/components/home/testimonial-rail";
 import { CourseCard } from "@/components/learn/course-card";
+import { ComingSoonCard } from "@/components/pass/coming-soon-card";
 import { PassOffer } from "@/components/pass/pass-offer";
 import { ButtonLink } from "@/components/ui/button";
 import { Eyebrow, LogoMark } from "@/components/ui/misc";
 import { brand } from "@/config/brand";
 import { passPrices, perDay, rs } from "@/config/pass";
 import { passUiOn } from "@/config/pass-ui";
+import { comingSoonCourses } from "@/content/pass";
 import { sampleChatPreview, sampleCoach, sampleLaunchOffer } from "@/content/samples";
 import { testimonials } from "@/content/testimonials";
 import { env } from "@/lib/env";
@@ -61,11 +63,17 @@ const COACH_POINTS = [
 async function ShopCourses() {
   const [all, session] = await Promise.all([listCourses(), getSession()]);
   const owned = session ? await visibleOwnedSlugs(session.userId) : [];
+  const shown = all.slice(0, SHOP_COURSE_COUNT);
+  // Pass screens on: the SAMPLE "Coming soon" courses fill the rest of the grid, after the live ones (P1B Home A).
+  const soon = passUiOn() ? comingSoonCourses.slice(0, Math.max(0, SHOP_COURSE_COUNT - shown.length)) : [];
   return (
     <>
       <div className={SHOP_GRID}>
-        {all.slice(0, SHOP_COURSE_COUNT).map((c) => (
+        {shown.map((c) => (
           <CourseCard key={c.slug} course={c} siteKey={SITE_KEY} owned={owned.includes(c.slug)} className="h-full" />
+        ))}
+        {soon.map((c) => (
+          <ComingSoonCard key={c.id} course={c} className="h-full" />
         ))}
       </div>
       {/* "View all courses" only when /learn has more to show than this section already does. */}
